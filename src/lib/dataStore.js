@@ -28,8 +28,8 @@ export async function getSystemSettings() {
   return await councilApi.getSystemSettings();
 }
 
-export async function saveSystemSettings(settings) {
-  return await councilApi.saveSystemSettings(settings);
+export async function saveSystemSettings(settings, token) {
+  return await councilApi.saveSystemSettings(settings, token);
 }
 
 export async function syncCouncilToCloud(councilId, data) {
@@ -140,10 +140,10 @@ export function buildPDFReport(councils, storeData) {
  * 1. Wipes the remote D1 database via the Worker API.
  * 2. Clears all local browser storage.
  */
-export async function clearSystemData() {
+export async function clearSystemData(token) {
   try {
     // 1. Tell the Worker to wipe the DB
-    const response = await councilApi.wipeRemoteDatabase();
+    const response = await councilApi.wipeRemoteDatabase(token);
     
     if (!response.success) {
       throw new Error("Failed to clear remote database");
@@ -451,20 +451,10 @@ export async function saveMemberCredentials(councilId, credentials, token) {
   }
 
 // Add this to your lib/dataStore.js
-export async function wipeRemoteDatabase() {
+export async function wipeRemoteDatabase(token) {
   try {
-    const response = await fetch(`${API_BASE}/system/wipe`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      }
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || 'Failed to wipe remote database');
-    }
-
+    const response = await councilApi.wipeRemoteDatabase(token);
+    if (!response.success) throw new Error(response.message || 'Failed to wipe remote database');
     return true;
   } catch (error) {
     console.error("Wipe API call failed:", error);
@@ -507,6 +497,22 @@ export async function getHocSections(token) {
 
 export async function saveHocSections(sections, token) {
   return await councilApi.saveHocSectionsAPI(sections, token);
+}
+
+export async function getHocStaffCredential(token) {
+  return councilApi.getHocStaffCredential(token);
+}
+
+export async function saveHocStaffCredential(credential, token) {
+  return councilApi.saveHocStaffCredential(credential, token);
+}
+
+export async function getTeacherCredentials(token) {
+  return councilApi.getTeacherCredentials(token);
+}
+
+export async function saveTeacherCredentials(credentials, token) {
+  return councilApi.saveTeacherCredentials(credentials, token);
 }
 
 export async function getDriveLink(scope, councilId) {

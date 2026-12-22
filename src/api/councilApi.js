@@ -258,10 +258,10 @@ export const councilApi = {
     return data.settings || { commonsPadlet: "", announcementsPadlet: "" };
   },
 
-  async saveSystemSettings(settings) {
+  async saveSystemSettings(settings, token) {
     const res = await fetch(`${API_BASE}/system/settings`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
       body: JSON.stringify(settings)
     });
     return res.ok;
@@ -269,10 +269,10 @@ export const councilApi = {
 
   // ------------------------------------
 
-  async wipeRemoteDatabase() {
+  async wipeRemoteDatabase(token) {
     const res = await fetch(`${API_BASE}/system/wipe`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` }
     });
     if (!res.ok) throw new Error("Failed to wipe database");
     return await res.json();
@@ -304,6 +304,51 @@ export const councilApi = {
       body: JSON.stringify(credentials)
     });
     return await res.json();
+  },
+
+  async loginTeacher(credentials) {
+    const res = await fetch(`${API_BASE}/login/teacher`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials)
+    });
+    return await res.json();
+  },
+
+  async getHocStaffCredential(token) {
+    const res = await fetch(`${API_BASE}/hoc/credentials`, { headers: { Authorization: `Bearer ${token || ''}` }, cache: 'no-store' });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to load HOC credentials');
+    return payload.credential || { username: '', password: '', name: 'Head of Councils' };
+  },
+
+  async saveHocStaffCredential(credential, token) {
+    const res = await fetch(`${API_BASE}/hoc/credentials`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
+      body: JSON.stringify(credential)
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to save HOC credentials');
+    return payload.credential;
+  },
+
+  async getTeacherCredentials(token) {
+    const res = await fetch(`${API_BASE}/teacher/credentials`, { headers: { Authorization: `Bearer ${token || ''}` }, cache: 'no-store' });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to load teacher credentials');
+    return payload.credentials || [];
+  },
+
+  async saveTeacherCredentials(credentials, token) {
+    const res = await fetch(`${API_BASE}/teacher/credentials`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
+      body: JSON.stringify({ credentials })
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to save teacher credentials');
+    return payload.credentials || [];
   },
 
   async getHocSectionsAPI(token) {

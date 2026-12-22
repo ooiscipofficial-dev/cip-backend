@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { clearSession, getSessionCouncilId, getSessionType, isPresident as checkPresident } from '../../lib/authStore';
-import { LogOut, LayoutGrid, Globe, Crown, Files, Calendar, History, UsersRound } from 'lucide-react';
+import { LogOut, LayoutGrid, Globe, Crown, Files, Calendar, History, UsersRound, GraduationCap } from 'lucide-react';
 import ThemeToggle from '../../components/layout/ThemeToggle';
 
 export default function Navbar({ session }) {
@@ -14,6 +14,7 @@ export default function Navbar({ session }) {
   const sessionType = getSessionType(session);
   const isPresident = checkPresident(session);
   const isManager = sessionType === 'manager';
+  const isTeacher = sessionType === 'teacher';
   const isHoc = sessionType === 'hoc';
   const isMember = sessionType === 'member';
   const councilId = getSessionCouncilId(session);
@@ -30,7 +31,7 @@ export default function Navbar({ session }) {
 
         <nav className="hidden sm:flex items-center gap-1 text-xs">
           {isHoc && <NavLink to="/hoc" exact label="HOC Overview" current={location.pathname} icon={<UsersRound size={12} />} />}
-          {isManager && (
+          {(isManager || isTeacher) && (
             <>
               <NavLink to="/manager" exact label="Overview" current={location.pathname} icon={<LayoutGrid size={12} />} />
               <NavLink to="/manager/activity" label="Activity" current={location.pathname} icon={<History size={12} />} />
@@ -54,6 +55,7 @@ export default function Navbar({ session }) {
           {session && (
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
               {isManager && <span className="tag flex items-center gap-0.5"><LayoutGrid size={9} /> Manager</span>}
+              {isTeacher && <span className="tag flex items-center gap-0.5"><GraduationCap size={9} /> Teacher</span>}
               {isHoc && <span className="tag flex items-center gap-0.5"><UsersRound size={9} /> Head of Councils</span>}
               {isPresident && <span className="tag flex items-center gap-0.5"><Crown size={9} /> President</span>}
               <span>{session.name}</span>

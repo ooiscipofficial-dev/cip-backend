@@ -40,13 +40,13 @@ function App() {
 
         {/* Manager Dashboard */}
         <Route path="/manager" element={
-          <RequireAuth allowedTypes={['manager']}>
+          <RequireAuth allowedTypes={['manager', 'teacher']}>
             {(session) => <ManagerDashboard session={session} />}
           </RequireAuth>
         } />
 
         <Route path="/manager/activity" element={
-          <RequireAuth allowedTypes={['manager']}>
+          <RequireAuth allowedTypes={['manager', 'teacher']}>
             {(session) => <ActivityAuditPage session={session} />}
           </RequireAuth>
         } />
@@ -59,28 +59,28 @@ function App() {
 
         {/* Council page */}
         <Route path="/council/:councilId" element={
-          <RequireAuth allowedTypes={['member', 'manager', 'hoc']}>
+          <RequireAuth allowedTypes={['member', 'manager', 'teacher', 'hoc']}>
             {(session) => <CouncilPage session={session} />}
           </RequireAuth>
         } />
 
         {/* Commons */}
         <Route path="/commons" element={
-          <RequireAuth allowedTypes={['member', 'manager']}>
+          <RequireAuth allowedTypes={['member', 'manager', 'teacher']}>
             {(session) => <Commons session={session} />}
           </RequireAuth>
         } />
 
         {/* Common File Wall */}
         <Route path="/files" element={
-          <RequireAuth allowedTypes={['member', 'manager']}>
+          <RequireAuth allowedTypes={['member', 'manager', 'teacher']}>
             {(session) => <CommonFileWall session={session} />}
           </RequireAuth>
         } />
 
         {/* Global Calendar */}
         <Route path="/calendar" element={
-          <RequireAuth allowedTypes={['member', 'manager']}>
+          <RequireAuth allowedTypes={['member', 'manager', 'teacher']}>
             {(session) => <GlobalCalendarPage session={session} />}
           </RequireAuth>
         } />
@@ -100,6 +100,7 @@ function RootRedirect() {
   
   const userType = getSessionType(session);
   if (userType === 'manager') return <Navigate to="/manager" replace />;
+  if (userType === 'teacher') return <Navigate to="/manager" replace />;
   if (userType === 'hoc') return <Navigate to="/hoc" replace />;
   
   return <Navigate to={`/council/${getSessionCouncilId(session)}`} replace />;

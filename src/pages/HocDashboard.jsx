@@ -87,9 +87,9 @@ export default function HocDashboard({ session }) {
     }
   }
 
-  function openGeminiSummary() {
-    const prompt = `Create a clear, balanced year-end summary for the Council Innovation Platform for academic year ${CURRENT_ACADEMIC_YEAR}. Use the attached details to highlight outcomes, patterns across councils, successful work, pending work, and practical priorities for next year. Do not invent facts or rank councils solely by score.\n\n${yearSummary}`;
-    window.open(`https://gemini.google.com/app?prompt=${encodeURIComponent(prompt)}`, '_blank', 'noopener,noreferrer');
+  function openChatGPTSummary() {
+    const prompt = `Create a clear, balanced year-end summary for the Council Innovation Platform for academic year ${CURRENT_ACADEMIC_YEAR}. Use the report details below to highlight outcomes, patterns across councils, successful work, pending work, and practical priorities for next year. Do not invent facts or rank councils solely by score.\n\n${yearSummary}`;
+    window.open(`https://chatgpt.com/?q=${encodeURIComponent(prompt)}`, '_blank', 'noopener,noreferrer');
     const file = new Blob([yearSummary], { type: 'text/markdown;charset=utf-8' });
     const downloadUrl = URL.createObjectURL(file);
     const link = document.createElement('a');
@@ -113,8 +113,8 @@ export default function HocDashboard({ session }) {
             <h1 className="text-2xl font-semibold mt-1">Head of Councils</h1>
             <p className="text-sm text-muted-foreground mt-1">Review council progress and keep your own shared sections.</p>
           </div>
-          <button onClick={openGeminiSummary} className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-foreground text-background font-semibold text-sm hover:opacity-90">
-            <BookOpen size={17} /> Download year summary and open in Gemini <ExternalLink size={14} />
+            <button onClick={openChatGPTSummary} title="Downloads a Markdown copy and opens ChatGPT with the report details in the prompt" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-foreground text-background font-semibold text-sm hover:opacity-90">
+            <BookOpen size={17} /> Download year summary and open in ChatGPT <ExternalLink size={14} />
           </button>
         </header>
 

@@ -3,7 +3,7 @@ import { getSystemSettings, saveSystemSettings } from '../../lib/dataStore';
 import { X, Globe, Bell, Save, Loader2 } from 'lucide-react';
 import { toPadletEmbedUrl } from '../../lib/padlet';
 
-export default function CommonsManager({ onClose }) {
+export default function CommonsManager({ onClose, session }) {
   const [url, setUrl] = useState('');
   const [announcementsUrl, setAnnouncementsUrl] = useState('');
   const [loading, setLoading] = useState(true);
@@ -25,7 +25,7 @@ export default function CommonsManager({ onClose }) {
       const success = await saveSystemSettings({
         commonsPadlet: toPadletEmbedUrl(url),
         announcementsPadlet: toPadletEmbedUrl(announcementsUrl),
-      });
+      }, session?.token);
       if (success) {
         onClose();
       } else {

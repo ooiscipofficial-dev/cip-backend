@@ -59,6 +59,10 @@ export function isHoc(session) {
   return getSessionType(session) === 'hoc';
 }
 
+export function isTeacher(session) {
+  return getSessionType(session) === 'teacher';
+}
+
 export function isPrivileged(session) {
   return isManager(session) || isHoc(session);
 }
@@ -131,6 +135,25 @@ export async function hocLogin(username, password) {
     }
 
     return { success: false, error: result.error || 'Invalid credentials' };
+  } catch {
+    return { success: false, error: 'Server connection failed' };
+  }
+}
+
+export async function teacherLogin(username, password) {
+  try {
+    const result = await councilApi.loginTeacher({ username, password });
+    if (result.success) {
+      const session = normalizeSession({
+        type: 'teacher',
+        role: 'teacher',
+        name: result.session?.name || username,
+        username: result.session?.username || username,
+        token: result.token,
+      });
+      return { success: true, session };
+    }
+    return { success: false, error: result.error || 'Invalid teacher credentials' };
   } catch {
     return { success: false, error: 'Server connection failed' };
   }

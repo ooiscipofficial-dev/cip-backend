@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { COUNCILS_DATA } from '../lib/mockData';
 import { getCouncils } from '../lib/dataStore';
-import { memberLogin, managerLogin, hocLogin, setSession } from '../lib/authStore';
+import { memberLogin, managerLogin, hocLogin, teacherLogin, setSession } from '../lib/authStore';
 import ThemeToggle from '../components/layout/ThemeToggle';
-import { Loader2, ChevronRight, Shield, UsersRound } from 'lucide-react';
+import { Loader2, ChevronRight, Shield, UsersRound, GraduationCap } from 'lucide-react';
 
 export default function Auth() {
   const [step, setStep] = useState('select');
@@ -76,6 +76,20 @@ export default function Auth() {
     }
   }
 
+  async function handleTeacherLogin(e) {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    const res = await teacherLogin(form.username, form.password);
+    setLoading(false);
+    if (res.success) {
+      setSession(res.session);
+      window.location.href = '/manager';
+    } else {
+      setError(res.error);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-background auth-glow grid-bg flex flex-col items-center justify-center p-4">
       <div className="absolute top-4 right-4"><ThemeToggle /></div>
@@ -113,6 +127,12 @@ export default function Auth() {
                 className="w-full min-h-12 mt-2 flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground border border-border rounded-xl hover:text-foreground hover:bg-muted transition-colors"
               >
                 <UsersRound size={16} /> Head of Councils access
+              </button>
+              <button
+                onClick={() => { setStep('teacher'); setError(''); setForm({ username: '', password: '' }); }}
+                className="w-full min-h-12 mt-2 flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground border border-border rounded-xl hover:text-foreground hover:bg-muted transition-colors"
+              >
+                <GraduationCap size={16} /> Teacher access
               </button>
             </div>
           </div>
@@ -210,6 +230,24 @@ export default function Auth() {
               <FormField label="Password" type="password" value={form.password} placeholder="Password" onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
               {error && <p className="text-xs text-red-500">{error}</p>}
               <SubmitButton loading={loading}>Sign in as Head of Councils</SubmitButton>
+            </form>
+            <button onClick={() => { setStep('select'); setError(''); }} className="mt-4 text-xs text-muted-foreground hover:text-foreground block mx-auto">Back</button>
+          </div>
+        )}
+
+        {step === 'teacher' && (
+          <div>
+            <div className="flex items-center gap-2 mb-6">
+              <div className="w-9 h-9 rounded-lg bg-foreground flex items-center justify-center"><GraduationCap size={17} className="text-background" /></div>
+              <div><p className="text-xs text-muted-foreground">Council-wide review tools</p><p className="text-sm font-semibold">Teacher access</p></div>
+            </div>
+            <h1 className="text-xl font-semibold mb-1">Teacher sign-in</h1>
+            <p className="text-sm text-muted-foreground mb-5">Use the account provided by a platform manager.</p>
+            <form onSubmit={handleTeacherLogin} className="space-y-3">
+              <FormField label="Username" type="text" value={form.username} placeholder="Username" onChange={e => setForm(f => ({ ...f, username: e.target.value }))} />
+              <FormField label="Password" type="password" value={form.password} placeholder="Password" onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+              {error && <p className="text-xs text-red-500">{error}</p>}
+              <SubmitButton loading={loading}>Sign in as Teacher</SubmitButton>
             </form>
             <button onClick={() => { setStep('select'); setError(''); }} className="mt-4 text-xs text-muted-foreground hover:text-foreground block mx-auto">Back</button>
           </div>

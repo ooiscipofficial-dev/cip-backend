@@ -1,18 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import { clearSystemData, getAllCouncilsData } from '../../lib/dataStore';
 import { CURRENT_ACADEMIC_YEAR } from '../../lib/mockData';
 
-export default function YearEndClear({ onClose, onShowPDF }) {
+export default function YearEndClear({ onClose, onShowPDF, session }) {
   const [step, setStep] = useState(1); // 1=confirm, 2=done
   const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const storeData = getAllCouncilsData();
-  const hasData = Object.keys(storeData).length > 0;
+  const [hasData, setHasData] = useState(false);
 
-  function handleClear() {
-    clearSystemData();
-    setStep(2);
+  useEffect(() => {
+    getAllCouncilsData().then(data => setHasData(Object.keys(data || {}).length > 0)).catch(() => {});
+  }, []);
+
+  async function handleClear() {
+    setSaving(true);
+    setError('');
+    const result = await clearSystemData(session?.token);
+    setSaving(false);
+    if (result.success) setStep(2);
+    else setError(result.error || 'Failed to clear system data.');
   }
 
   return (
@@ -46,16 +55,17 @@ export default function YearEndClear({ onClose, onShowPDF }) {
               placeholder={`CLEAR ${CURRENT_ACADEMIC_YEAR}`}
               className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring mb-4"
             />
+            {error && <p className="text-xs text-red-600 mb-3">{error}</p>}
             <div className="flex gap-2">
               <button onClick={onClose} className="flex-1 px-4 py-2 text-sm border border-border rounded-lg hover:bg-muted transition-colors">
                 Cancel
               </button>
               <button
-                disabled={confirm !== `CLEAR ${CURRENT_ACADEMIC_YEAR}`}
+                disabled={saving || confirm !== `CLEAR ${CURRENT_ACADEMIC_YEAR}`}
                 onClick={handleClear}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Trash2 size={14} /> Clear All Data
+                <Trash2 size={14} /> {saving ? 'Clearing…' : 'Clear All Data'}
               </button>
             </div>
           </>

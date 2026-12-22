@@ -48,7 +48,7 @@ export default function ActivityAuditPage({ session }) {
   const rows = useMemo(() => {
     const members = new Map();
     for (const item of items) {
-      if (String(item.actorType || '').toLowerCase() === 'manager') continue;
+      if (['manager', 'teacher', 'hoc'].includes(String(item.actorType || '').toLowerCase())) continue;
       const name = item.actorName || item.actorUsername || 'Unknown member';
       const key = `${item.councilId || ''}|${item.actorUsername || name}`;
       const row = members.get(key) || {

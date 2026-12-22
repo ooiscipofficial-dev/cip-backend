@@ -20,7 +20,7 @@ import {
   rejectInitiative,
   addManagerComment, calculateImpactScore, markInitiativeExecution, approveInitiative, revertToPending, deleteManagerComment, trackActivity
 } from '../lib/dataStore';
-import { isPresident as checkPresident, isManager as checkManager, isOwnCouncilMember } from '../lib/authStore';
+import { isPresident as checkPresident, isManager as checkManager, isTeacher, isOwnCouncilMember } from '../lib/authStore';
 import { LayoutGrid, Calendar, Settings, Plus, Layout, HardDrive, Globe, TrendingUp } from 'lucide-react';
 import CommonsView from '../components/council/CommonsView';
 import StrategicManager from '../components/council/StrategicManager';
@@ -89,7 +89,7 @@ export default function CouncilPage({ session }) {
 
   const isCouncilMember = isOwnCouncilMember(session, councilId);
   const isPresidentUser = checkPresident(session) && isCouncilMember;
-  const managerView = checkManager(session);
+  const managerView = checkManager(session) || isTeacher(session);
   const canManageInitiatives = isCouncilMember || managerView;
   const canManageCouncilInfo = isPresidentUser || managerView;
 

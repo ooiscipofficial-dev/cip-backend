@@ -11,15 +11,19 @@ import CommonsManager from '../components/manager/CommonsManager';
 import CommonsView from '../components/council/CommonsView';
 import PerformanceGraph from '../components/manager/PerformanceGraph';
 import CalendarView from '../components/council/CalendarView';
+import StaffCredentials from '../components/manager/StaffCredentials';
+import { getSessionType } from '../lib/authStore';
 
 export default function ManagerDashboard({ session }) {
   const [showPDF,   setShowPDF]   = useState(false);
   const [showClear, setShowClear] = useState(false);
   const [showCreds, setShowCreds] = useState(false);
+  const [showStaffCreds, setShowStaffCreds] = useState(false);
   const [showCommons, setShowCommons] = useState(false);
   const [storeData, setStoreData] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [tab, setTab] = useState('overview');
+  const isManager = getSessionType(session) === 'manager';
 
   async function loadData() {
       try {
@@ -36,7 +40,7 @@ export default function ManagerDashboard({ session }) {
     loadData();
   }, []);
 
-  function openGeminiYearSummary() {
+  function openChatGPTYearSummary() {
     const lines = [
       `# Council Innovation Platform — ${CURRENT_ACADEMIC_YEAR} Year Summary`,
       '',
@@ -58,7 +62,7 @@ export default function ManagerDashboard({ session }) {
       }),
     ].join('\n');
     const prompt = `Write an evidence-based year-end report for the Council Innovation Platform, academic year ${CURRENT_ACADEMIC_YEAR}. Summarize outcomes and cross-council patterns, call out pending work, and suggest practical priorities. Use only the supplied details; do not invent facts or over-rely on scores.\n\n${lines}`;
-    window.open(`https://gemini.google.com/app?prompt=${encodeURIComponent(prompt)}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://chatgpt.com/?q=${encodeURIComponent(prompt)}`, '_blank', 'noopener,noreferrer');
     const blobUrl = URL.createObjectURL(new Blob([lines], { type: 'text/markdown;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = blobUrl;
@@ -111,27 +115,28 @@ export default function ManagerDashboard({ session }) {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
           <div>
-            <h1 className="text-lg font-semibold">Manager Control Center</h1>
+            <h1 className="text-lg font-semibold">{isManager ? 'Manager Control Center' : 'Teacher Review Dashboard'}</h1>
             <p className="text-xs text-muted-foreground">9 student councils + 4 houses — 2026–27</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <button
+            {isManager && <button
               onClick={() => setShowCommons(true)}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors"
             >
               <Settings size={12} /> Configure Global Boards
-            </button>
-            <button
+            </button>}
+            {isManager && <button
               onClick={() => setShowCreds(true)}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors"
             >
               <Key size={12} /> Member Credentials
-            </button>
+            </button>}
+            {isManager && <button onClick={() => setShowStaffCreds(true)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors"><Key size={12} /> Staff Credentials</button>}
             <Link to="/manager/activity" className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors">
               <History size={12} /> Activity Audit
             </Link>
-            <button onClick={openGeminiYearSummary} className="flex items-center gap-2 text-sm font-semibold px-4 py-2.5 border border-border rounded-xl bg-card hover:bg-muted transition-colors">
-              <Sparkles size={16} /> Year Summary in Gemini
+            <button onClick={openChatGPTYearSummary} className="flex items-center gap-2 text-sm font-semibold px-4 py-2.5 border border-border rounded-xl bg-card hover:bg-muted transition-colors" title="Downloads a Markdown copy and opens ChatGPT with the report details in the prompt">
+              <Sparkles size={16} /> Year Summary in ChatGPT
             </button>
             
             <button
@@ -140,12 +145,12 @@ export default function ManagerDashboard({ session }) {
             >
               <FileText size={12} /> Export PDF
             </button>
-            <button
+            {isManager && <button
               onClick={() => setShowClear(true)}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition-colors"
             >
               <Trash2 size={12} /> Year-End Clear
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -250,12 +255,12 @@ export default function ManagerDashboard({ session }) {
                 <h2 className="text-sm font-semibold">Global Commons View</h2>
                 <p className="text-xs text-muted-foreground text-left">This is how the shared board appears to all council members.</p>
               </div>
-              <button 
+              {isManager && <button
                 onClick={() => setShowCommons(true)}
                 className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-foreground text-background rounded-lg hover:opacity-90 transition-opacity"
               >
                 <Settings size={12} /> Configure Global Boards
-              </button>
+              </button>}
             </div>
             <CommonsView />
           </div>
@@ -280,9 +285,10 @@ export default function ManagerDashboard({ session }) {
       </div>
 
       {showPDF   && <PDFReport councils={councils} storeData={storeData} onClose={() => setShowPDF(false)} />}
-      {showClear && <YearEndClear onClose={() => setShowClear(false)} />}
-      {showCreds && <MemberCredentials storeData={storeData} session={session} onClose={() => setShowCreds(false)} onRefresh={loadData} />}
-      {showCommons && <CommonsManager onClose={() => setShowCommons(false)} />}
+      {isManager && showClear && <YearEndClear session={session} onClose={() => setShowClear(false)} onShowPDF={() => setShowPDF(true)} />}
+      {isManager && showCreds && <MemberCredentials storeData={storeData} session={session} onClose={() => setShowCreds(false)} onRefresh={loadData} />}
+      {isManager && showStaffCreds && <StaffCredentials session={session} onClose={() => setShowStaffCreds(false)} />}
+      {isManager && showCommons && <CommonsManager session={session} onClose={() => setShowCommons(false)} />}
     </div>
   );
 }
