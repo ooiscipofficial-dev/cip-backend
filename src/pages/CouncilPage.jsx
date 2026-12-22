@@ -344,10 +344,13 @@ export default function CouncilPage({ session }) {
         {/* Council header */}
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm"
-              style={{ backgroundColor: council.color }}>
-              {council.name[0]}
-            </div>
+            {(councilData.info?.iconUrl || council.iconUrl) ? (
+              <img src={councilData.info?.iconUrl || council.iconUrl} alt={`${council.name} icon`} className="w-10 h-10 rounded-xl object-cover border border-border" />
+            ) : (
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: council.color }}>
+                {council.name[0]}
+              </div>
+            )}
             <div>
               <h1 className="text-lg font-semibold">{council.name}</h1>
               <p className="text-xs text-muted-foreground line-clamp-1">{info.mission || council.mission}</p>

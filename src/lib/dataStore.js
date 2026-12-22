@@ -501,6 +501,14 @@ export async function getYearlyActivity(token, year) {
   return await councilApi.getYearlyActivityAPI(token, year);
 }
 
+export async function getHocSections(token) {
+  return await councilApi.getHocSectionsAPI(token);
+}
+
+export async function saveHocSections(sections, token) {
+  return await councilApi.saveHocSectionsAPI(sections, token);
+}
+
 export async function getDriveLink(scope, councilId) {
   return councilApi.getDriveLinkAPI(scope, councilId);
 }

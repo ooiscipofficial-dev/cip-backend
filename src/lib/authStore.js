@@ -55,6 +55,14 @@ export function isManager(session) {
   return getSessionType(session) === 'manager';
 }
 
+export function isHoc(session) {
+  return getSessionType(session) === 'hoc';
+}
+
+export function isPrivileged(session) {
+  return isManager(session) || isHoc(session);
+}
+
 function normalizeSession(session, fallbackCouncilId) {
   if (!session || typeof session !== 'object') return session;
 
@@ -99,6 +107,30 @@ export async function managerLogin(username, password) {
     }
 
     return { success: false, error: result.error };
+  } catch {
+    return { success: false, error: 'Server connection failed' };
+  }
+}
+
+export async function hocLogin(username, password) {
+  try {
+    const result = await councilApi.loginHoc({ username, password });
+
+    if (result.success) {
+      const session = normalizeSession({
+        type: 'hoc',
+        role: 'hoc',
+        name: result.session?.name || 'Head of Councils',
+        username: result.session?.username || username,
+        token: result.token,
+      });
+      return {
+        success: true,
+        session,
+      };
+    }
+
+    return { success: false, error: result.error || 'Invalid credentials' };
   } catch {
     return { success: false, error: 'Server connection failed' };
   }

@@ -295,5 +295,37 @@ export const councilApi = {
       body: JSON.stringify(credentials) 
     });
     return await res.json();
+  },
+
+  async loginHoc(credentials) {
+    const res = await fetch(`${API_BASE}/login/hoc`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(credentials)
+    });
+    return await res.json();
+  },
+
+  async getHocSectionsAPI(token) {
+    const res = await fetch(`${API_BASE}/hoc/sections`, {
+      headers: { Authorization: `Bearer ${token || ''}` },
+      cache: 'no-store'
+    });
+    if (!res.ok) return [];
+    return (await res.json()).sections || [];
+  },
+
+  async saveHocSectionsAPI(sections, token) {
+    const res = await fetch(`${API_BASE}/hoc/sections`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token || ''}`
+      },
+      body: JSON.stringify({ sections })
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to save Head of Councils sections');
+    return payload.sections || sections;
   }
 };

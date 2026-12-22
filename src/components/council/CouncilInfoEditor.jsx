@@ -31,6 +31,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
     mission: storedInfo.mission || council.mission || '',
     homepage: storedInfo.homepage || council.homepage || '',
     feedbackFormUrl: storedInfo.feedbackFormUrl || council.feedbackFormUrl || '',
+    iconUrl: storedInfo.iconUrl || council.iconUrl || '',
     achievement: storedInfo.achievement || council.achievement || '',
     cardTheme: parseCardTheme(storedInfo.cardTheme || council.cardTheme),
     mainProjectTitle: storedProject.title || council.mainProject?.title || '',
@@ -46,6 +47,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
         mission: nextInfo.mission || council.mission || '',
         homepage: nextInfo.homepage || council.homepage || '',
         feedbackFormUrl: nextInfo.feedbackFormUrl || council.feedbackFormUrl || '',
+        iconUrl: nextInfo.iconUrl || council.iconUrl || '',
         achievement: nextInfo.achievement || council.achievement || '',
         cardTheme: parseCardTheme(nextInfo.cardTheme || council.cardTheme),
         mainProjectTitle: nextProject.title || council.mainProject?.title || '',
@@ -56,6 +58,15 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
   }, [info, council, editing]);
 
   function handleSave() {
+    if (form.iconUrl) {
+      try {
+        const url = new URL(form.iconUrl);
+        if (url.protocol !== 'https:') throw new Error();
+      } catch {
+        alert('Please enter a valid HTTPS image link, or leave the council icon field empty.');
+        return;
+      }
+    }
     if (form.feedbackFormUrl) {
       try {
         const url = new URL(form.feedbackFormUrl);
@@ -73,6 +84,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
     mission: storedInfo.mission || council.mission,
     homepage: storedInfo.homepage || council.homepage,
     feedbackFormUrl: storedInfo.feedbackFormUrl || council.feedbackFormUrl,
+    iconUrl: editing ? form.iconUrl : (storedInfo.iconUrl || council.iconUrl),
     achievement: storedInfo.achievement || council.achievement,
     cardTheme: parseCardTheme(storedInfo.cardTheme || council.cardTheme),
     mainProjectTitle: storedProject.title || council.mainProject?.title,
@@ -183,6 +195,30 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
               )}
             </p>
           )}
+        </Field>
+
+        <Field label="Council Icon" editing={editing}>
+          <div className="flex items-center gap-3">
+            {display.iconUrl ? (
+              <img src={display.iconUrl} alt={`${council.name} icon`} className="w-12 h-12 rounded-xl object-cover border border-border" />
+            ) : (
+              <div className="w-12 h-12 rounded-xl grid place-items-center text-white font-bold" style={{ backgroundColor: council.color }}>{council.name[0]}</div>
+            )}
+            {editing ? (
+              <div className="flex-1">
+                <input
+                  type="url"
+                  value={form.iconUrl}
+                  onChange={e => setForm(f => ({ ...f, iconUrl: e.target.value }))}
+                  placeholder="https://… image URL"
+                  className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">Use a public HTTPS image link. Leave blank to show the council initial.</p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{display.iconUrl ? 'Council image icon' : 'No icon uploaded'}</p>
+            )}
+          </div>
         </Field>
 
         <Field label="Public Card Visual Styling" editing={editing}>

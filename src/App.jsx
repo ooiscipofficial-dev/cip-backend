@@ -7,6 +7,7 @@ import Commons from '../src/pages/Commons';
 import CommonFileWall from '../src/pages/CommonFileWall';
 import GlobalCalendarPage from '../src/pages/GlobalCalendarPage';
 import ActivityAuditPage from '../src/pages/ActivityAuditPage';
+import HocDashboard from '../src/pages/HocDashboard';
 import { getTheme } from '../src/lib/dataStore';
 
 if (getTheme() === 'dark') document.documentElement.classList.add('dark');
@@ -50,9 +51,15 @@ function App() {
           </RequireAuth>
         } />
 
+        <Route path="/hoc" element={
+          <RequireAuth allowedTypes={['hoc']}>
+            {(session) => <HocDashboard session={session} />}
+          </RequireAuth>
+        } />
+
         {/* Council page */}
         <Route path="/council/:councilId" element={
-          <RequireAuth allowedTypes={['member', 'manager']}>
+          <RequireAuth allowedTypes={['member', 'manager', 'hoc']}>
             {(session) => <CouncilPage session={session} />}
           </RequireAuth>
         } />
@@ -93,6 +100,7 @@ function RootRedirect() {
   
   const userType = getSessionType(session);
   if (userType === 'manager') return <Navigate to="/manager" replace />;
+  if (userType === 'hoc') return <Navigate to="/hoc" replace />;
   
   return <Navigate to={`/council/${getSessionCouncilId(session)}`} replace />;
 }
