@@ -52,14 +52,20 @@ function App() {
         } />
 
         <Route path="/hoc" element={
-          <RequireAuth allowedTypes={['hoc']}>
+          <RequireAuth allowedTypes={['hoc', 'hoc_secretary']}>
             {(session) => <HocDashboard session={session} />}
+          </RequireAuth>
+        } />
+
+        <Route path="/hoc/activity" element={
+          <RequireAuth allowedTypes={['hoc', 'hoc_secretary']}>
+            {(session) => <ActivityAuditPage session={session} />}
           </RequireAuth>
         } />
 
         {/* Council page */}
         <Route path="/council/:councilId" element={
-          <RequireAuth allowedTypes={['member', 'manager', 'teacher', 'hoc']}>
+          <RequireAuth allowedTypes={['member', 'manager', 'teacher', 'hoc', 'hoc_secretary']}>
             {(session) => <CouncilPage session={session} />}
           </RequireAuth>
         } />
@@ -101,7 +107,7 @@ function RootRedirect() {
   const userType = getSessionType(session);
   if (userType === 'manager') return <Navigate to="/manager" replace />;
   if (userType === 'teacher') return <Navigate to="/manager" replace />;
-  if (userType === 'hoc') return <Navigate to="/hoc" replace />;
+  if (userType === 'hoc' || userType === 'hoc_secretary') return <Navigate to="/hoc" replace />;
   
   return <Navigate to={`/council/${getSessionCouncilId(session)}`} replace />;
 }

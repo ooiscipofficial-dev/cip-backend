@@ -14,13 +14,13 @@ import CalendarView from '../components/council/CalendarView';
 import CouncilInfoEditor from '../components/council/CouncilInfoEditor';
 import PadletTabs from '../components/council/PadletTabs';
 import DriveSection from '../components/council/DriveSection';
-import { COUNCILS_DATA } from '../lib/mockData';
+import { COUNCILS_DATA, HOC_COUNCIL } from '../lib/mockData';
 import {
   getCouncilData, saveInitiative, saveInitiativeCollaborators, deleteInitiative, saveCouncilInfo,
-  rejectInitiative, saveBanner,
+  rejectInitiative, saveBanner, deleteBanner,
   addManagerComment, calculateImpactScore, markInitiativeExecution, approveInitiative, revertToPending, deleteManagerComment, trackActivity
 } from '../lib/dataStore';
-import { isPresident as checkPresident, isManager as checkManager, isTeacher, isOwnCouncilMember } from '../lib/authStore';
+import { isPresident as checkPresident, isManager as checkManager, isTeacher, isHoc, isHocSecretary, isOwnCouncilMember } from '../lib/authStore';
 import { LayoutGrid, Calendar, Settings, Plus, Layout, HardDrive, Globe, TrendingUp, Megaphone } from 'lucide-react';
 import CommonsView from '../components/council/CommonsView';
 import StrategicManager from '../components/council/StrategicManager';
@@ -28,7 +28,7 @@ import BannerComposer from '../components/council/BannerComposer';
 
 export default function CouncilPage({ session }) {
   const { councilId } = useParams();
-  const council = COUNCILS_DATA.find(c => c.id === councilId);
+  const council = COUNCILS_DATA.find(c => c.id === councilId) || (councilId === HOC_COUNCIL.id ? HOC_COUNCIL : null);
   const [tab, setTab] = useState('initiatives');
   
   const [councilData, setCouncilData] = useState({ 
@@ -91,7 +91,7 @@ export default function CouncilPage({ session }) {
 
   const isCouncilMember = isOwnCouncilMember(session, councilId);
   const isPresidentUser = checkPresident(session) && isCouncilMember;
-  const managerView = checkManager(session) || isTeacher(session);
+  const managerView = checkManager(session) || isTeacher(session) || isHoc(session);
   const canManageInitiatives = isCouncilMember || managerView;
   const canManageCouncilInfo = isPresidentUser || managerView;
 
@@ -301,8 +301,12 @@ export default function CouncilPage({ session }) {
       actorName: session?.name || session?.username || council.name,
       actorUsername: session?.username || '',
       actorType: session?.type || 'member',
-      action: `Posted ${banner.isSiteWide ? 'site-wide ' : ''}banner: ${banner.title}`,
+      action: `${banner.id ? 'Updated' : 'Posted'} ${banner.isSiteWide ? 'site-wide ' : ''}banner: ${banner.title}`,
     });
+  }
+  async function handleDeleteBanner(bannerId) {
+    await deleteBanner(bannerId, session?.token);
+    await trackActivity({ councilId, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', action: 'Removed a council banner' });
   }
   async function handleSaveCollaborators(initiativeId, collaboratingCouncils) {
     if (!managerView) {
@@ -375,7 +379,7 @@ export default function CouncilPage({ session }) {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
-              Impact Score: {impactScore}
+              Impact Score: {councilId === HOC_COUNCIL.id ? 'Not scored' : impactScore}
             </span>
             {canManageCouncilInfo && !showForm && !selectedInitiative && (
               <button onClick={() => setShowBannerComposer(true)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors">
@@ -425,6 +429,7 @@ export default function CouncilPage({ session }) {
                 isManager={managerView}
                 isPresident={isPresidentUser}
                 onAddComment={managerView ? handleAddComment : null}
+                commenterName={session?.name || session?.displayName || session?.username || (session?.type === 'teacher' ? 'Teacher' : isHoc(session) ? 'HOC team member' : 'Manager')}
                 /* --- THESE MUST BE HERE FOR THE NETWORK CALLS TO WORK --- */
                 onApprove={managerView ? handleApprove : null} 
                 onMarkExecution={handleMarkExecution}
@@ -480,6 +485,7 @@ export default function CouncilPage({ session }) {
           <PadletTabs
             council={mergedCouncil}
             councilInfo={councilInfo}
+            session={session}
             canManagePadlets={canManageCouncilInfo}
             onPadletsUpdated={refresh}
           />
@@ -511,7 +517,7 @@ export default function CouncilPage({ session }) {
           />
         )}
       </div>
-      {showBannerComposer && <BannerComposer councilName={council.name} onClose={() => setShowBannerComposer(false)} onSubmit={handlePostBanner} />}
+      {showBannerComposer && <BannerComposer councilId={councilId} councilName={council.name} session={session} onClose={() => setShowBannerComposer(false)} onSubmit={handlePostBanner} onDelete={handleDeleteBanner} />}
     </div>
   );
 }

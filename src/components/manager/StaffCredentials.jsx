@@ -4,7 +4,7 @@ import { getHocStaffCredential, getTeacherCredentials, saveHocStaffCredential, s
 
 export default function StaffCredentials({ session, onClose }) {
   const [tab, setTab] = useState('hoc');
-  const [hoc, setHoc] = useState({ username: '', password: '', name: 'Head of Councils' });
+  const [hocAccounts, setHocAccounts] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -14,22 +14,22 @@ export default function StaffCredentials({ session, onClose }) {
   useEffect(() => {
     Promise.all([getHocStaffCredential(session?.token), getTeacherCredentials(session?.token)])
       .then(([hocCredential, teacherCredentials]) => {
-        setHoc(hocCredential || { username: '', password: '', name: 'Head of Councils' });
+        setHocAccounts((hocCredential || []).map((credential, index) => ({ ...credential, key: credential.id || `${credential.staffType}-${index}` })));
         setTeachers((teacherCredentials || []).map(credential => ({ ...credential, key: credential.id || credential.username })));
       })
       .catch(error => setNotice(error.message || 'Could not load staff credentials.'))
       .finally(() => setLoading(false));
   }, [session?.token]);
 
-  async function saveHoc() {
+  async function saveHocs() {
     setSaving(true);
     setNotice('');
     try {
-      const saved = await saveHocStaffCredential(hoc, session?.token);
-      setHoc(current => ({ ...current, ...saved }));
-      setNotice('Head of Councils credentials saved.');
+      const saved = await saveHocStaffCredential(hocAccounts.map(({ id, key, ...account }) => account), session?.token);
+      setHocAccounts(saved.map((credential, index) => ({ ...credential, key: `${credential.staffType}-${index}` })));
+      setNotice('HOC and HOC Secretary accounts saved.');
     } catch (error) {
-      setNotice(error.message || 'Could not save Head of Councils credentials.');
+      setNotice(error.message || 'Could not save HOC team accounts.');
     } finally {
       setSaving(false);
     }
@@ -59,16 +59,19 @@ export default function StaffCredentials({ session, onClose }) {
         </header>
         <div className="p-5">
           <div className="flex gap-2 border-b border-border mb-5">
-            <button onClick={() => setTab('hoc')} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === 'hoc' ? 'border-foreground font-semibold' : 'border-transparent text-muted-foreground'}`}>Head of Councils</button>
+            <button onClick={() => setTab('hoc')} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === 'hoc' ? 'border-foreground font-semibold' : 'border-transparent text-muted-foreground'}`}>HOC Team (2 + 2)</button>
             <button onClick={() => setTab('teachers')} className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === 'teachers' ? 'border-foreground font-semibold' : 'border-transparent text-muted-foreground'}`}>Teachers</button>
           </div>
           {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading staff credentials…</p> : tab === 'hoc' ? (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Set the single shared Head of Councils account. Changing it takes effect at the next sign-in.</p>
-              <StaffField label="Display name" value={hoc.name || ''} onChange={value => setHoc(current => ({ ...current, name: value }))} />
-              <StaffField label="Username" value={hoc.username || ''} onChange={value => setHoc(current => ({ ...current, username: value }))} />
-              <StaffField label="Password" secret show={showPasswords.hoc} onToggle={() => setShowPasswords(current => ({ ...current, hoc: !current.hoc }))} value={hoc.password || ''} onChange={value => setHoc(current => ({ ...current, password: value }))} />
-              <button onClick={saveHoc} disabled={saving || !hoc.username?.trim() || !hoc.password} className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-foreground text-background disabled:opacity-50"><Save size={14} /> Save HOC credentials</button>
+              <p className="text-xs text-muted-foreground">Four individual logins share the HOC council workspace: two Heads of Councils and two HOC Secretaries.</p>
+              {hocAccounts.map((account, index) => <div key={account.key || index} className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-4">
+                <p className="self-center text-xs font-semibold">{account.staffType === 'hoc_secretary' ? `HOC Secretary ${index - 1}` : `Head of Councils ${index + 1}`}</p>
+                <input aria-label="Account display name" value={account.name || ''} onChange={event => setHocAccounts(current => current.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} placeholder="Display name" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                <input aria-label="Account username" value={account.username || ''} onChange={event => setHocAccounts(current => current.map((item, i) => i === index ? { ...item, username: event.target.value } : item))} placeholder="Username" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+                <div className="relative"><input aria-label="Account password" type={showPasswords[index] ? 'text' : 'password'} value={account.password || ''} onChange={event => setHocAccounts(current => current.map((item, i) => i === index ? { ...item, password: event.target.value } : item))} placeholder="Password" className="w-full rounded-lg border border-border bg-background px-3 py-2 pr-9 text-sm" /><button type="button" aria-label={showPasswords[index] ? 'Hide password' : 'Show password'} onClick={() => setShowPasswords(current => ({ ...current, [index]: !current[index] }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">{showPasswords[index] ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
+              </div>)}
+              <button onClick={saveHocs} disabled={saving || hocAccounts.length !== 4 || hocAccounts.some(account => !account.name?.trim() || !account.username?.trim() || !account.password)} className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm text-background disabled:opacity-50"><Save size={14} /> Save HOC team accounts</button>
             </div>
           ) : (
             <div className="space-y-3">

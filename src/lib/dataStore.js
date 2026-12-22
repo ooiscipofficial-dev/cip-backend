@@ -16,6 +16,7 @@ const DATA_KEY = 'councilhub_data_v2';
 const THEME_KEY = 'councilhub_theme';
 const STORAGE_KEY = 'councilhub_session';
 const FILES_KEY = 'councilhub_files_v1';
+const sessionToken = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')?.token || ''; } catch { return ''; } };
 
 // Replace the old loadStore with a fetch
 
@@ -34,7 +35,7 @@ export async function saveSystemSettings(settings, token) {
 
 export async function syncCouncilToCloud(councilId, data) {
   try {
-    const success = await councilApi.saveCouncilData(councilId, data);
+    const success = await councilApi.saveCouncilData(councilId, data, sessionToken());
     if (success) {
       // Clear the local aggregate cache so the dashboard refreshes with fresh data
       localStorage.removeItem('cip_manager_all_data');
@@ -52,7 +53,7 @@ export async function syncCouncilToCloud(councilId, data) {
 }
 
 export async function saveInitiative(councilId, initiative) {
-  return await councilApi.saveInitiativeAPI({ councilId, ...initiative });
+  return await councilApi.saveInitiativeAPI({ councilId, ...initiative, token: sessionToken() });
 }
 
 export async function saveInitiativeCollaborators(initiativeId, collaboratingCouncils, token) {
@@ -313,7 +314,7 @@ export async function hasExecutionDateConflict(councilId, date, excludeId = null
  */
 export async function saveCouncilInfo(councilId, info) {
   try {
-    const success = await councilApi.saveCouncilData(councilId, { info });
+    const success = await councilApi.saveCouncilData(councilId, { info }, sessionToken());
     return { success };
   } catch (error) {
     console.error("Failed to save council info:", error);
@@ -325,7 +326,7 @@ export async function saveCouncilInfo(councilId, info) {
  * This is used for feedback and oversight.
  */
 export async function addManagerComment(councilId, initiativeId, commentText) {
-  return await councilApi.addCommentAPI({ councilId, initiativeId, comment: commentText });
+  return await councilApi.addCommentAPI({ councilId, initiativeId, comment: commentText, token: sessionToken() });
 }
 /**
  * Moves an initiative from pending to approved.
@@ -384,6 +385,7 @@ export async function markInitiativeExecution(councilId, initiativeId, executedO
       executedOnTime,
       successNote: successNote || '',
       completedBy: session?.name || session?.username || 'President',
+      token: sessionToken(),
     });
     return { success: true, initiative: result.initiative };
   } catch (error) {
@@ -405,7 +407,7 @@ export async function markInitiativeSuccessful(councilId, initiativeId, managerN
     initiative.successVisible = true;
     if (managerNote) initiative.successNote = managerNote;
 
-    await councilApi.saveInitiativeAPI({ councilId, ...initiative });
+    await councilApi.saveInitiativeAPI({ councilId, ...initiative, token: sessionToken() });
     return { success: true };
   } catch (error) {
     console.error("Failed to mark initiative as successful:", error);
@@ -423,7 +425,7 @@ export async function toggleSuccessVisibility(councilId, initiativeId) {
 
     initiative.successVisible = !initiative.successVisible;
 
-    await councilApi.saveInitiativeAPI({ councilId, ...initiative });
+    await councilApi.saveInitiativeAPI({ councilId, ...initiative, token: sessionToken() });
     return { success: true, newVisibility: initiative.successVisible };
   } catch (error) {
     console.error("Failed to toggle visibility:", error);
@@ -523,12 +525,16 @@ export async function saveBanner(banner, token) {
   return councilApi.saveBannerAPI(banner, token);
 }
 
+export async function deleteBanner(id, token) {
+  return councilApi.deleteBannerAPI(id, token);
+}
+
 export async function getDriveLink(scope, councilId) {
   return councilApi.getDriveLinkAPI(scope, councilId);
 }
 
 export async function saveDriveLink(link) {
-  return councilApi.saveDriveLinkAPI(link);
+  return councilApi.saveDriveLinkAPI({ ...link, token: link.token || sessionToken() });
 }
 // lib/dataStore.js
 
@@ -536,7 +542,7 @@ export async function saveDriveLink(link) {
 
 export async function wipeInitiativeCompletely(councilId, initiativeId) {
   try {
-    await councilApi.deleteInitiativeAPI({ councilId, initiativeId });
+    await councilApi.deleteInitiativeAPI({ councilId, initiativeId, token: sessionToken() });
     return { success: true };
   } catch (error) {
     console.error("Wipe completely failed", error);
@@ -545,7 +551,7 @@ export async function wipeInitiativeCompletely(councilId, initiativeId) {
 }
 export async function approveInitiative(councilId, initiativeId, reviewData) {
   try {
-    await councilApi.approveInitiativeAPI({ councilId, initiativeId, reviewData });
+    await councilApi.approveInitiativeAPI({ councilId, initiativeId, reviewData, token: sessionToken() });
     return { success: true };
   } catch (error) {
     console.error("Approval logic failed:", error);
@@ -563,7 +569,7 @@ export async function revertToPending(councilId, initiativeId) {
     initiative.successVisible = false;
     initiative.executedOnTime = null;
     initiative.successNote = '';
-    await councilApi.saveInitiativeAPI({ councilId, ...initiative });
+    await councilApi.saveInitiativeAPI({ councilId, ...initiative, token: sessionToken() });
     
     return { success: true };
   } catch (error) {
@@ -573,7 +579,7 @@ export async function revertToPending(councilId, initiativeId) {
 }
 export async function rejectInitiative(councilId, initiativeId, reason) {
   try {
-    await councilApi.rejectInitiativeAPI({ councilId, initiativeId, reason });
+    await councilApi.rejectInitiativeAPI({ councilId, initiativeId, reason, token: sessionToken() });
     return { success: true };
   } catch (error) {
     console.error("Reject failed:", error);
@@ -583,7 +589,7 @@ export async function rejectInitiative(councilId, initiativeId, reason) {
 
 export async function deleteManagerComment(councilId, initiativeId, commentId) {
   try {
-    await councilApi.deleteCommentAPI(commentId);
+    await councilApi.deleteCommentAPI(commentId, sessionToken());
     return { success: true };
   } catch (error) {
     console.error("Delete comment failed:", error);
@@ -595,7 +601,7 @@ export async function saveStrategicAnalysis(councilId, analysis) {
   try {
     const response = await fetch(`${API_BASE}/council/analysis/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken()}` },
       body: JSON.stringify({ councilId, ...analysis })
     });
     return response.ok;
@@ -609,7 +615,7 @@ export async function saveTimelineEvents(councilId, events) {
   try {
     const response = await fetch(`${API_BASE}/council/timeline/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken()}` },
       body: JSON.stringify({ councilId, events })
     });
     return response.ok;

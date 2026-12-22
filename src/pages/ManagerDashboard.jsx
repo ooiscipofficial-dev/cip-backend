@@ -6,13 +6,14 @@ import YearEndClear from '../components/manager/YearEndClear';
 import MemberCredentials from '../components/manager/MemberCredentials';
 import { COUNCILS_DATA, CURRENT_ACADEMIC_YEAR } from '../lib/mockData';
 import { getAllCouncilsData, calculateImpactScore } from '../lib/dataStore';
-import { LayoutGrid, FileText, Trash2, ChevronRight, CheckCircle, XCircle, Clock, Download, Key, Loader2, Globe, Settings, TrendingUp, Calendar, History, Sparkles } from 'lucide-react';
+import { LayoutGrid, FileText, Trash2, ChevronRight, CheckCircle, XCircle, Clock, Download, Key, Loader2, Globe, Settings, TrendingUp, Calendar, History } from 'lucide-react';
 import CommonsManager from '../components/manager/CommonsManager';
 import CommonsView from '../components/council/CommonsView';
 import PerformanceGraph from '../components/manager/PerformanceGraph';
 import CalendarView from '../components/council/CalendarView';
 import StaffCredentials from '../components/manager/StaffCredentials';
 import { getSessionType } from '../lib/authStore';
+import AISummaryMenu from '../components/shared/AISummaryMenu';
 
 export default function ManagerDashboard({ session }) {
   const [showPDF,   setShowPDF]   = useState(false);
@@ -39,39 +40,6 @@ export default function ManagerDashboard({ session }) {
   useEffect(() => {
     loadData();
   }, []);
-
-  function openChatGPTYearSummary() {
-    const lines = [
-      `# Council Innovation Platform — ${CURRENT_ACADEMIC_YEAR} Year Summary`,
-      '',
-      `Generated: ${new Date().toLocaleDateString()}`,
-      '',
-      '## Platform overview',
-      `- Councils and houses: ${councils.length}`,
-      `- Initiatives: ${totalInitiatives}`,
-      `- Pending: ${totalPending}`,
-      `- Approved: ${totalApproved}`,
-      `- Average impact score: ${avgScore}/100`,
-      '',
-      '## Council outcomes',
-      ...councils.map(council => {
-        const initiatives = storeData[council.id]?.initiatives || [];
-        const successful = initiatives.filter(item => item.isSuccessful === true || item.isSuccessful === 1 || item.isSuccessful === '1').length;
-        const details = initiatives.map(item => `  - ${item.title || 'Untitled'} — ${item.status || 'unknown'}; ${item.executionDate || 'no date'}${item.summary || item.description ? `; ${String(item.summary || item.description).replace(/\s+/g, ' ').trim()}` : ''}`);
-        return [`### ${council.name}`, `Score: ${council.impactScore}/100; ${initiatives.length} initiatives; ${successful} successful.`, ...details].join('\n');
-      }),
-    ].join('\n');
-    const prompt = `Write an evidence-based year-end report for the Council Innovation Platform, academic year ${CURRENT_ACADEMIC_YEAR}. Summarize outcomes and cross-council patterns, call out pending work, and suggest practical priorities. Use only the supplied details; do not invent facts or over-rely on scores.\n\n${lines}`;
-    window.open(`https://chatgpt.com/?q=${encodeURIComponent(prompt)}`, '_blank', 'noopener,noreferrer');
-    const blobUrl = URL.createObjectURL(new Blob([lines], { type: 'text/markdown;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = `cip-year-summary-${CURRENT_ACADEMIC_YEAR}.md`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-  }
 
   if (isLoading) {
     return (
@@ -136,9 +104,7 @@ export default function ManagerDashboard({ session }) {
             <Link to="/manager/activity" className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors">
               <History size={12} /> Activity Audit
             </Link>
-            <button onClick={openChatGPTYearSummary} className="flex items-center gap-2 text-sm font-semibold px-4 py-2.5 border border-border rounded-xl bg-card hover:bg-muted transition-colors" title="Downloads a Markdown copy and opens ChatGPT with the report details in the prompt">
-              <Sparkles size={16} /> Year Summary in ChatGPT
-            </button>
+            <AISummaryMenu sourceUrl="https://council-innovation-platform.vercel.app/api/year-summary" scopeLabel="the full Council Innovation Platform" />
             
             <button
               onClick={() => setShowPDF(true)}

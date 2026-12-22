@@ -182,9 +182,7 @@ export default function Auth() {
               </div>
             </div>
             <h1 className="text-xl font-semibold mb-1">Manager sign-in</h1>
-            <p className="text-sm text-muted-foreground mb-5">
-              Credentials configured in <code className="bg-muted px-1 rounded text-xs">lib/authStore.js</code>
-            </p>
+            <p className="text-sm text-muted-foreground mb-5">Use the manager account provided for this platform.</p>
             <form onSubmit={handleManagerLogin} className="space-y-3">
               <FormField
                 label="Username"
@@ -219,17 +217,17 @@ export default function Auth() {
                 <UsersRound size={17} className="text-background" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Council-wide overview</p>
+                <p className="text-xs text-muted-foreground">Shared HOC council workspace</p>
                 <p className="text-sm font-semibold">Head of Councils</p>
               </div>
             </div>
             <h1 className="text-xl font-semibold mb-1">Head of Councils sign-in</h1>
-            <p className="text-sm text-muted-foreground mb-5">View council progress and manage your own dashboard sections.</p>
+            <p className="text-sm text-muted-foreground mb-5">Sign in with one of the HOC or HOC Secretary accounts to manage the shared workspace.</p>
             <form onSubmit={handleHocLogin} className="space-y-3">
               <FormField label="Username" type="text" value={form.username} placeholder="Username" onChange={e => setForm(f => ({ ...f, username: e.target.value }))} />
               <FormField label="Password" type="password" value={form.password} placeholder="Password" onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
               {error && <p className="text-xs text-red-500">{error}</p>}
-              <SubmitButton loading={loading}>Sign in as Head of Councils</SubmitButton>
+              <SubmitButton loading={loading}>Sign in to HOC Workspace</SubmitButton>
             </form>
             <button onClick={() => { setStep('select'); setError(''); }} className="mt-4 text-xs text-muted-foreground hover:text-foreground block mx-auto">Back</button>
           </div>

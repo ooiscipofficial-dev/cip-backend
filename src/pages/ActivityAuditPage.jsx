@@ -20,6 +20,7 @@ function formatDuration(seconds) {
 }
 
 export default function ActivityAuditPage({ session }) {
+  const isHocView = ['hoc', 'hoc_secretary'].includes(String(session?.type || ''));
   const [scope, setScope] = useState('month');
   const [month, setMonth] = useState(currentMonth);
   const [year, setYear] = useState(currentYear);
@@ -48,7 +49,7 @@ export default function ActivityAuditPage({ session }) {
   const rows = useMemo(() => {
     const members = new Map();
     for (const item of items) {
-      if (['manager', 'teacher', 'hoc'].includes(String(item.actorType || '').toLowerCase())) continue;
+      if (!isHocView && ['manager', 'teacher', 'hoc', 'hoc_secretary'].includes(String(item.actorType || '').toLowerCase())) continue;
       const name = item.actorName || item.actorUsername || 'Unknown member';
       const key = `${item.councilId || ''}|${item.actorUsername || name}`;
       const row = members.get(key) || {
@@ -69,7 +70,7 @@ export default function ActivityAuditPage({ session }) {
       members.set(key, row);
     }
     return [...members.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [items]);
+  }, [items, isHocView]);
 
   const periodLabel = scope === 'year' ? year : month;
 
@@ -94,9 +95,9 @@ export default function ActivityAuditPage({ session }) {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <Link to="/manager" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-2"><ArrowLeft size={12} /> Manager dashboard</Link>
-          <h1 className="text-lg font-semibold">{scope === 'year' ? `Full-Year Member Activity (${year})` : 'Monthly Member Activity'}</h1>
-          <p className="text-xs text-muted-foreground">Login history, initiatives created/updated, and recorded time in each council workspace.</p>
+          <Link to={isHocView ? '/hoc' : '/manager'} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-2"><ArrowLeft size={12} /> {isHocView ? 'HOC dashboard' : 'Manager dashboard'}</Link>
+          <h1 className="text-lg font-semibold">{scope === 'year' ? `Full-Year ${isHocView ? 'HOC Team' : 'Member'} Activity (${year})` : `${isHocView ? 'HOC Team' : 'Member'} Activity`}</h1>
+          <p className="text-xs text-muted-foreground">Login history, initiatives created or updated, and recorded time in the {isHocView ? 'shared HOC workspace' : 'council workspaces'}.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
@@ -128,7 +129,7 @@ export default function ActivityAuditPage({ session }) {
       </div>
       <div className="border border-border rounded-xl bg-card overflow-x-auto">
         {loading ? <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-muted-foreground" size={22} /></div> : error ? <p className="p-8 text-sm text-red-600">{error}</p> : rows.length ? <table className="w-full min-w-[900px] text-xs">
-          <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="p-3 font-medium">Member</th><th className="p-3 font-medium">Council</th><th className="p-3 font-medium">Logins</th><th className="p-3 font-medium">When logged in</th><th className="p-3 font-medium">Initiatives activity</th><th className="p-3 font-medium">Time logged in</th><th className="p-3 font-medium">Activities</th></tr></thead>
+          <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="p-3 font-medium">{isHocView ? 'HOC account' : 'Member'}</th><th className="p-3 font-medium">Council</th><th className="p-3 font-medium">Logins</th><th className="p-3 font-medium">When logged in</th><th className="p-3 font-medium">Initiatives activity</th><th className="p-3 font-medium">Time logged in</th><th className="p-3 font-medium">Activities</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.key} className="border-t border-border align-top"><td className="p-3 font-medium">{row.name}{row.username && <span className="block mt-0.5 font-normal text-muted-foreground">@{row.username}</span>}</td><td className="p-3">{row.councilId}</td><td className="p-3">{row.logins.length}</td><td className="p-3 max-w-64 text-muted-foreground">{row.logins.length ? row.logins.slice(0, 6).map(date => new Date(date).toLocaleString()).join(', ') + (row.logins.length > 6 ? ` (+${row.logins.length - 6} more)` : '') : 'No sign-in recorded'}</td><td className="p-3 max-w-72">{[...new Set(row.initiatives)].join(', ') || '—'}</td><td className="p-3 whitespace-nowrap">{formatDuration(row.activeSeconds)}</td><td className="p-3">{row.activityCount}</td></tr>)}</tbody>
         </table> : <p className="py-16 text-center text-sm text-muted-foreground">No member activity recorded for this {scope === 'year' ? 'year' : 'month'}.</p>}
       </div>

@@ -19,6 +19,15 @@ export const COUNCILS_DATA = [
   { id:"taurus-house",             name:"Taurus House",               color:"#84cc16", type:"house", googleEmail:"oois.taurus.house@gmail.com" },
 ];
 
+export const HOC_COUNCIL = {
+  id: 'head-of-councils',
+  name: 'Head of Councils',
+  color: '#3451b2',
+  mission: 'Coordinating collaboration and shared student initiatives across councils.',
+  achievement: 'Council-wide planning and delivery.',
+  padlets: {},
+};
+
 export const MEMBER_ROLES = ["President", "Secretary", "Deputy Secretary", "Council Junior"];
 
 // ─── Member Credentials API (Synced with Worker) ──────────────────────────────

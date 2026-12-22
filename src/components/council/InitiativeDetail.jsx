@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import StatusPill from '../../components/ui/StatusPill';
 import { COUNCILS_DATA } from '../../lib/mockData';
 import { Pencil, ArrowLeft, MessageSquare, Star, Calendar, Repeat, Clock, CheckSquare, AlertTriangle, ShieldCheck, XCircle, RotateCcw, Trash2, Users } from 'lucide-react';
 export default function InitiativeDetail({
   initiative, onBack, onEdit, isManager, isPresident,
   onAddComment, onApprove, onReject, onMarkExecution, onRevert, onDeleteComment,
-  onSaveCollaborators
+  onSaveCollaborators, commenterName = 'Manager'
 }) {
   const [commentText, setCommentText] = useState('');
+  const commentBoxRef = useRef(null);
   const [showCommentBox, setShowCommentBox] = useState(false);
   const [showExecutionBox, setShowExecutionBox] = useState(false);
   const [showCollabModal, setShowCollabModal] = useState(false);
   const [execNote, setExecNote] = useState(initiative.successNote || '');
+
+  useEffect(() => {
+    if (showCommentBox) commentBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [showCommentBox]);
 
   // NEW: State to trigger the review modal
   const [reviewType, setReviewType] = useState(null);
@@ -458,15 +463,9 @@ export default function InitiativeDetail({
 
       {/* Manager Comment Box */}
       {isManager && showCommentBox && (
-        <div className="mt-4 border border-border rounded-xl p-4 bg-background shadow-sm">
+        <div ref={commentBoxRef} className="mt-4 border border-border rounded-xl p-4 bg-background shadow-sm scroll-mt-24">
           <p className="text-xs font-semibold mb-3">Add Manager Comment</p>
-
-          <input
-            type="text"
-            placeholder="Your Name (e.g., Director Smith)"
-            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card mb-2 focus:ring-1 focus:ring-ring outline-none"
-            id="commenter-name"
-          />
+          <p className="mb-2 text-xs text-muted-foreground">Commenting as <span className="font-medium text-foreground">{commenterName}</span></p>
 
           <textarea
             value={commentText}
@@ -479,10 +478,7 @@ export default function InitiativeDetail({
           <div className="flex gap-2">
             <button onClick={() => setShowCommentBox(false)} className="flex-1 px-4 py-2 text-xs border rounded-lg hover:bg-muted">Cancel</button>
             <button
-              onClick={() => {
-                const name = document.getElementById('commenter-name').value;
-                submitComment({ text: commentText, author: name });
-              }}
+              onClick={() => submitComment({ text: commentText, author: commenterName })}
               className="flex-1 px-4 py-2 text-xs font-medium bg-foreground text-background rounded-lg"
             >
               Post Comment

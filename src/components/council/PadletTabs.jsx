@@ -9,7 +9,7 @@ const TABS = [
   { id: 'showcase', label: 'Showcase', icon: <Trophy size={12} />, desc: 'Council initiative showcase with gallery and achievements.' },
 ];
 
-export default function PadletTabs({ council, canManagePadlets, onPadletsUpdated }) {
+export default function PadletTabs({ council, canManagePadlets, onPadletsUpdated, session }) {
   const [activeTab, setActiveTab] = useState('internal');
   const [editingUrls, setEditingUrls] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,7 +64,7 @@ export default function PadletTabs({ council, canManagePadlets, onPadletsUpdated
     try {
       const res = await fetch(`${API_BASE}/council/save`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.token || ''}` },
         body: JSON.stringify({
           id: council.id,
           padlets: normalizedUrls 

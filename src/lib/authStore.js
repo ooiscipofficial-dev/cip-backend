@@ -43,11 +43,12 @@ export function isMember(session) {
 }
 
 export function isOwnCouncilMember(session, councilId) {
-  return isMember(session) && getSessionCouncilId(session) === String(councilId || '').trim();
+  return (isMember(session) || isHoc(session)) && getSessionCouncilId(session) === String(councilId || '').trim();
 }
 
 export function isPresident(session) {
   const role = normalizeRole(session?.role);
+  if (getSessionType(session) === 'hoc') return true;
   return role === 'president' || role === 'council president' || role.includes('president');
 }
 
@@ -56,7 +57,11 @@ export function isManager(session) {
 }
 
 export function isHoc(session) {
-  return getSessionType(session) === 'hoc';
+  return ['hoc', 'hoc_secretary'].includes(getSessionType(session));
+}
+
+export function isHocSecretary(session) {
+  return getSessionType(session) === 'hoc_secretary';
 }
 
 export function isTeacher(session) {
@@ -103,7 +108,7 @@ export async function managerLogin(username, password) {
     const result = await councilApi.loginManager(credentials);
 
     if (result.success) {
-      const session = normalizeSession({ role: 'manager', token: result.token });
+      const session = normalizeSession({ type: 'manager', role: 'manager', name: result.session?.name || username || 'Manager', username: result.session?.username || username || 'manager', token: result.token });
       return {
         success: true,
         session,
@@ -122,8 +127,9 @@ export async function hocLogin(username, password) {
 
     if (result.success) {
       const session = normalizeSession({
-        type: 'hoc',
-        role: 'hoc',
+        type: result.session?.type || 'hoc',
+        role: result.session?.role || 'hoc',
+        councilId: result.session?.councilId || 'head-of-councils',
         name: result.session?.name || 'Head of Councils',
         username: result.session?.username || username,
         token: result.token,

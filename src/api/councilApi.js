@@ -59,11 +59,11 @@ export const councilApi = {
     }
   },
 
-  async saveCouncilData(councilId, fullData) {
+  async saveCouncilData(councilId, fullData, token) {
     // This now only saves basic council info per the new backend design
     const res = await fetch(`${API_BASE}/council/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
       body: JSON.stringify({ id: councilId, ...fullData })
     });
     return res.ok;
@@ -74,7 +74,7 @@ export const councilApi = {
   async saveInitiativeAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token || ''}` },
       body: JSON.stringify(data)
     });
     return res.ok;
@@ -99,7 +99,7 @@ export const councilApi = {
   async approveInitiativeAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/approve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token || ''}` },
       body: JSON.stringify(data)
     });
     return res.ok;
@@ -108,7 +108,7 @@ export const councilApi = {
   async rejectInitiativeAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/reject`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token || ''}` },
       body: JSON.stringify(data)
     });
     return res.ok;
@@ -117,7 +117,7 @@ export const councilApi = {
   async deleteInitiativeAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/delete`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token || ''}` },
       body: JSON.stringify(data)
     });
     return res.ok;
@@ -126,7 +126,7 @@ export const councilApi = {
   async completeInitiativeAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/complete`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token || ''}` },
       body: JSON.stringify(data)
     });
     const payload = await res.json().catch(() => ({}));
@@ -139,16 +139,16 @@ export const councilApi = {
   async addCommentAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/comment`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token || ''}` },
       body: JSON.stringify(data)
     });
     return res.ok;
   },
 
-  async deleteCommentAPI(commentId) {
+  async deleteCommentAPI(commentId, token) {
     const res = await fetch(`${API_BASE}/initiatives/comment/delete`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
       body: JSON.stringify({ commentId })
     });
     return res.ok;
@@ -319,18 +319,18 @@ export const councilApi = {
     const res = await fetch(`${API_BASE}/hoc/credentials`, { headers: { Authorization: `Bearer ${token || ''}` }, cache: 'no-store' });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || 'Failed to load HOC credentials');
-    return payload.credential || { username: '', password: '', name: 'Head of Councils' };
+    return payload.credentials || [];
   },
 
-  async saveHocStaffCredential(credential, token) {
+  async saveHocStaffCredential(credentials, token) {
     const res = await fetch(`${API_BASE}/hoc/credentials`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
-      body: JSON.stringify(credential)
+      body: JSON.stringify({ credentials })
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || 'Failed to save HOC credentials');
-    return payload.credential;
+    return payload.credentials || [];
   },
 
   async getTeacherCredentials(token) {
@@ -391,5 +391,16 @@ export const councilApi = {
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || 'Failed to post council banner');
     return payload.banner;
+  },
+
+  async deleteBannerAPI(id, token) {
+    const res = await fetch(`${API_BASE}/banners`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
+      body: JSON.stringify({ id })
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to remove council banner');
+    return true;
   }
 };
