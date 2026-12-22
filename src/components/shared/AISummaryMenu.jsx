@@ -46,7 +46,6 @@ export default function AISummaryMenu({ sourceUrl, scopeLabel = 'the Council Inn
       setNotice(copied ? 'Prompt copied. Paste it into the Gemini chat.' : 'Clipboard access was blocked; copy the prompt from the AI menu again.');
       return;
     }
-    setNotice(`Opening ${PROVIDERS.find(provider => provider.id === providerId)?.label}.`);
     const target = providerId === 'chatgpt-web'
       ? `https://chatgpt.com/?q=${encoded}`
       : providerId === 'chatgpt-app'
