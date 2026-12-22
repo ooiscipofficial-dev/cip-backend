@@ -330,7 +330,7 @@ export const councilApi = {
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || 'Failed to save HOC credentials');
-    return payload.credentials || [];
+    return this.getHocStaffCredential(token);
   },
 
   async getTeacherCredentials(token) {

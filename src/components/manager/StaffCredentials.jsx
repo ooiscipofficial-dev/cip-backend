@@ -10,6 +10,12 @@ export default function StaffCredentials({ session, onClose }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [showPasswords, setShowPasswords] = useState({});
+  const hocAccountRowsValid = hocAccounts.every(account => {
+    const values = [account.name, account.username, account.password].map(value => String(value || '').trim());
+    return values.every(value => !value) || values.every(Boolean);
+  });
+  const hocHasCompleteAccount = hocAccounts.some(account => account.name?.trim() && account.username?.trim() && account.password);
+  const hocUsernamesUnique = new Set(hocAccounts.filter(account => account.name?.trim() && account.username?.trim() && account.password).map(account => account.username.trim().toLowerCase())).size === hocAccounts.filter(account => account.name?.trim() && account.username?.trim() && account.password).length;
 
   useEffect(() => {
     Promise.all([getHocStaffCredential(session?.token), getTeacherCredentials(session?.token)])
@@ -25,7 +31,7 @@ export default function StaffCredentials({ session, onClose }) {
     setSaving(true);
     setNotice('');
     try {
-      const saved = await saveHocStaffCredential(hocAccounts.map(({ id, key, ...account }) => account), session?.token);
+      const saved = await saveHocStaffCredential(hocAccounts.map(({ key, ...account }) => account), session?.token);
       setHocAccounts(saved.map((credential, index) => ({ ...credential, key: `${credential.staffType}-${index}` })));
       setNotice('HOC and HOC Secretary accounts saved.');
     } catch (error) {
@@ -71,7 +77,8 @@ export default function StaffCredentials({ session, onClose }) {
                 <input aria-label="Account username" value={account.username || ''} onChange={event => setHocAccounts(current => current.map((item, i) => i === index ? { ...item, username: event.target.value } : item))} placeholder="Username" className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
                 <div className="relative"><input aria-label="Account password" type={showPasswords[index] ? 'text' : 'password'} value={account.password || ''} onChange={event => setHocAccounts(current => current.map((item, i) => i === index ? { ...item, password: event.target.value } : item))} placeholder="Password" className="w-full rounded-lg border border-border bg-background px-3 py-2 pr-9 text-sm" /><button type="button" aria-label={showPasswords[index] ? 'Hide password' : 'Show password'} onClick={() => setShowPasswords(current => ({ ...current, [index]: !current[index] }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">{showPasswords[index] ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
               </div>)}
-              <button onClick={saveHocs} disabled={saving || hocAccounts.length !== 4 || hocAccounts.some(account => !account.name?.trim() || !account.username?.trim() || !account.password)} className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm text-background disabled:opacity-50"><Save size={14} /> Save HOC team accounts</button>
+              <button onClick={saveHocs} disabled={saving || !hocHasCompleteAccount || !hocAccountRowsValid || !hocUsernamesUnique} className="inline-flex items-center gap-2 rounded-lg bg-foreground px-4 py-2 text-sm text-background disabled:opacity-50"><Save size={14} /> Save HOC team accounts</button>
+              <p className="text-[11px] text-muted-foreground">Save any completed account now. Leave the other slots blank to configure them later; partially filled slots need a name, username, and password.</p>
             </div>
           ) : (
             <div className="space-y-3">
