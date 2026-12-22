@@ -17,13 +17,14 @@ import DriveSection from '../components/council/DriveSection';
 import { COUNCILS_DATA } from '../lib/mockData';
 import {
   getCouncilData, saveInitiative, saveInitiativeCollaborators, deleteInitiative, saveCouncilInfo,
-  rejectInitiative,
+  rejectInitiative, saveBanner,
   addManagerComment, calculateImpactScore, markInitiativeExecution, approveInitiative, revertToPending, deleteManagerComment, trackActivity
 } from '../lib/dataStore';
 import { isPresident as checkPresident, isManager as checkManager, isTeacher, isOwnCouncilMember } from '../lib/authStore';
-import { LayoutGrid, Calendar, Settings, Plus, Layout, HardDrive, Globe, TrendingUp } from 'lucide-react';
+import { LayoutGrid, Calendar, Settings, Plus, Layout, HardDrive, Globe, TrendingUp, Megaphone } from 'lucide-react';
 import CommonsView from '../components/council/CommonsView';
 import StrategicManager from '../components/council/StrategicManager';
+import BannerComposer from '../components/council/BannerComposer';
 
 export default function CouncilPage({ session }) {
   const { councilId } = useParams();
@@ -83,6 +84,7 @@ export default function CouncilPage({ session }) {
   );
 
   const [showForm, setShowForm] = useState(false);
+  const [showBannerComposer, setShowBannerComposer] = useState(false);
   const [editingInitiative, setEditingInitiative] = useState(
     /** @type {Initiative | null} */ (null)
   );
@@ -287,6 +289,21 @@ export default function CouncilPage({ session }) {
     }
     await refresh();
   }
+
+  async function handlePostBanner(banner) {
+    await saveBanner({
+      ...banner,
+      councilId,
+      createdBy: session?.name || session?.username || 'Council team',
+    }, session?.token);
+    await trackActivity({
+      councilId,
+      actorName: session?.name || session?.username || council.name,
+      actorUsername: session?.username || '',
+      actorType: session?.type || 'member',
+      action: `Posted ${banner.isSiteWide ? 'site-wide ' : ''}banner: ${banner.title}`,
+    });
+  }
   async function handleSaveCollaborators(initiativeId, collaboratingCouncils) {
     if (!managerView) {
       alert("Only managers can edit collaborating councils.");
@@ -360,6 +377,11 @@ export default function CouncilPage({ session }) {
             <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
               Impact Score: {impactScore}
             </span>
+            {canManageCouncilInfo && !showForm && !selectedInitiative && (
+              <button onClick={() => setShowBannerComposer(true)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-muted transition-colors">
+                <Megaphone size={12} /> Post Banner
+              </button>
+            )}
             {canManageInitiatives && !showForm && !selectedInitiative && tab === 'initiatives' && (
               <button
                 onClick={() => { setEditingInitiative(null); setShowForm(true); }}
@@ -489,6 +511,7 @@ export default function CouncilPage({ session }) {
           />
         )}
       </div>
+      {showBannerComposer && <BannerComposer councilName={council.name} onClose={() => setShowBannerComposer(false)} onSubmit={handlePostBanner} />}
     </div>
   );
 }

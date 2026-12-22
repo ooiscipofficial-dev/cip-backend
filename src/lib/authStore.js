@@ -85,7 +85,7 @@ export async function memberLogin(username, password, councilId) {
     const result = await councilApi.loginMember(username, password, councilId);
 
     if (result.success) {
-      const session = normalizeSession(result.session, councilId);
+      const session = normalizeSession({ ...result.session, token: result.token }, councilId);
       setSession(session);
       return { success: true, session };
     }

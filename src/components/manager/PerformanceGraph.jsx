@@ -74,6 +74,11 @@ export default function PerformanceGraph({ data }) {
     return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
   }, [chartData]);
 
+  const chartCeiling = useMemo(() => {
+    const highest = chartData.reduce((max, item) => Math.max(max, item.score), 0);
+    return highest >= 100 ? 100 : Math.max(5, highest * 1.12);
+  }, [chartData]);
+
   const handleScroll = (e) => {
     const el = e.target;
     const denom = el.scrollWidth - el.clientWidth;
@@ -179,7 +184,7 @@ export default function PerformanceGraph({ data }) {
       },
       yaxis: {
         min: 0,
-        max: 100,
+        max: chartCeiling,
         tickAmount: 4,
         labels: {
           style: { colors: [theme.axisLabelFaint], fontSize: "11px" },
@@ -245,7 +250,7 @@ export default function PerformanceGraph({ data }) {
     chartInstance.current = new window.ApexCharts(chartRef.current, getChartOptions(340));
     chartInstance.current.render();
     return () => { if (chartInstance.current) chartInstance.current.destroy(); };
-  }, [chartData, view, avgValue, isDark]);
+  }, [chartData, view, avgValue, chartCeiling, isDark]);
 
   useEffect(() => {
     if (!isFocused || !window.ApexCharts || !modalChartRef.current || chartData.length === 0) return;
@@ -253,7 +258,7 @@ export default function PerformanceGraph({ data }) {
     modalChartInstance.current = new window.ApexCharts(modalChartRef.current, getChartOptions(500, true));
     modalChartInstance.current.render();
     return () => { if (modalChartInstance.current) modalChartInstance.current.destroy(); };
-  }, [isFocused, view, avgValue, isDark]);
+  }, [isFocused, view, avgValue, chartCeiling, isDark]);
 
   if (chartData.length === 0) {
     return (
@@ -278,7 +283,7 @@ export default function PerformanceGraph({ data }) {
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Performance Insights</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">Compare council output and identify the top performer instantly.</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">Compare real council scores on an adaptive 0–{Math.ceil(chartCeiling)} axis; each label remains out of 100.</p>
           </div>
           <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] bg-muted px-3 py-1.5 rounded-full border border-border flex-shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -315,7 +320,7 @@ export default function PerformanceGraph({ data }) {
                   <span style={{ color: s.color }} className="text-xs">{s.icon}</span>
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{s.label}</span>
                 </div>
-                <div className="text-lg md:text-xl font-bold truncate w-full">{s.value}</div>
+                <div className="text-xl md:text-2xl font-bold truncate w-full">{s.value}</div>
               </div>
             ))}
           </div>

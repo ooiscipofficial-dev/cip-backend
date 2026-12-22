@@ -515,6 +515,14 @@ export async function saveTeacherCredentials(credentials, token) {
   return councilApi.saveTeacherCredentials(credentials, token);
 }
 
+export async function getBanners(councilId = '') {
+  return councilApi.getBannersAPI(councilId);
+}
+
+export async function saveBanner(banner, token) {
+  return councilApi.saveBannerAPI(banner, token);
+}
+
 export async function getDriveLink(scope, councilId) {
   return councilApi.getDriveLinkAPI(scope, councilId);
 }

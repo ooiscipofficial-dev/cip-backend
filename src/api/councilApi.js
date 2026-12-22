@@ -372,5 +372,24 @@ export const councilApi = {
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || 'Failed to save Head of Councils sections');
     return payload.sections || sections;
+  },
+
+  async getBannersAPI(councilId = '') {
+    const params = new URLSearchParams();
+    if (councilId) params.set('councilId', councilId);
+    const res = await fetch(`${API_BASE}/banners${params.toString() ? `?${params}` : ''}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Failed to load council banners');
+    return (await res.json()).banners || [];
+  },
+
+  async saveBannerAPI(banner, token) {
+    const res = await fetch(`${API_BASE}/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
+      body: JSON.stringify(banner)
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(payload.error || 'Failed to post council banner');
+    return payload.banner;
   }
 };

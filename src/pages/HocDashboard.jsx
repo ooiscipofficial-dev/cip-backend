@@ -2,10 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { getAllCouncilsData, getHocSections, saveHocSections } from '../lib/dataStore';
 import { COUNCILS_DATA, CURRENT_ACADEMIC_YEAR } from '../lib/mockData';
 import Navbar from '../components/layout/Navbar';
-import { BookOpen, ExternalLink, Plus, Save, Trash2, Loader2, ChevronRight } from 'lucide-react';
+import { ExternalLink, Plus, Save, Trash2, Loader2, ChevronRight, Sparkles, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const emptySection = () => ({ id: crypto.randomUUID(), title: '', content: '' });
+const AI_PROVIDER_STORAGE_KEY = 'cip-hoc-year-summary-ai-provider';
+const AI_PROVIDERS = [
+  { id: 'gemini', label: 'Open in Gemini', detail: 'Copy the complete prompt, then open Gemini' },
+  { id: 'chatgpt', label: 'ChatGPT app', detail: 'Open the Codex app with the prompt' },
+  { id: 'claude', label: 'Open in Claude', detail: 'Start a Claude chat with the prompt' },
+  { id: 'perplexity', label: 'Open in Perplexity', detail: 'Start a Perplexity search with the prompt' },
+];
 
 export default function HocDashboard({ session }) {
   const [data, setData] = useState({});
@@ -13,6 +20,10 @@ export default function HocDashboard({ session }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [aiMenuOpen, setAiMenuOpen] = useState(false);
+  const [lastAiProvider, setLastAiProvider] = useState(() => {
+    try { return localStorage.getItem(AI_PROVIDER_STORAGE_KEY) || ''; } catch { return ''; }
+  });
 
   useEffect(() => {
     let active = true;
@@ -70,6 +81,103 @@ export default function HocDashboard({ session }) {
     return lines.join('\n');
   }, [councils, data]);
 
+  const yearSummaryPrompt = useMemo(() => {
+    const initiativeDetails = councils.flatMap(council => (data[council.id]?.initiatives || []).map(item => ({
+      council: council.name,
+      title: item.title || 'Untitled initiative',
+      status: item.status || 'Not specified',
+      type: item.initiativeType || item.type || 'Not specified',
+      executionDate: item.executionDate || item.executedOn || null,
+      markedSuccessful: item.isSuccessful === true || item.isSuccessful === 1 || item.isSuccessful === '1',
+      successNote: item.successNote || null,
+      summary: item.summary || null,
+      description: item.description || null,
+      objectives: item.objectives || null,
+      expectedOutcomes: item.expectedOutcomes || null,
+      isCollaboration: item.isCollaboration === true || item.isCollaboration === 1 || item.isCollaboration === '1',
+    })));
+    const statusCounts = initiativeDetails.reduce((counts, item) => {
+      counts[item.status] = (counts[item.status] || 0) + 1;
+      return counts;
+    }, {});
+    const reportData = {
+      academicYear: CURRENT_ACADEMIC_YEAR,
+      generatedOn: new Date().toISOString().slice(0, 10),
+      totals: {
+        councilsAndHouses: councils.length,
+        initiatives: initiativeDetails.length,
+        statusCounts,
+        markedSuccessful: initiativeDetails.filter(item => item.markedSuccessful).length,
+        collaborations: initiativeDetails.filter(item => item.isCollaboration).length,
+      },
+      councils: councils.map(council => ({
+        name: council.name,
+        scoreOutOf100: council.score,
+        initiativeCount: council.initiatives,
+        pendingCount: council.pending,
+        approvedCount: council.approved,
+        successfulCount: council.successful,
+        mission: council.mission || null,
+        achievement: council.achievement || null,
+      })),
+      initiatives: initiativeDetails,
+    };
+    return [
+      `Prepare the Council Innovation Platform (CIP) year-end review for academic year ${CURRENT_ACADEMIC_YEAR}. Act as a careful education-programme analyst and editor.`,
+      '',
+      'Write a balanced, readable report for school leadership, council leaders, teachers, students, and families. Include: an executive summary; platform totals and status definitions; evidence-backed highlights with initiative and council names; constructive comparisons across initiative volume, progress, completion, success markers, collaborations, and scores; recurring themes and bottlenecks; pending work and data gaps; specific next-year priorities and how to track them; and a compact evidence table of council scores and initiative counts.',
+      '',
+      'Accuracy rules: use only supplied records; never invent dates, outcomes, explanations, or context; state when data is missing; preserve distinct statuses; treat markedSuccessful only as a platform flag; do not infer causation or treat scores alone as proof of impact; note small or incomplete samples; distinguish observed facts from interpretation; discuss councils with the least recorded progress constructively and suggest support.',
+      '',
+      'Privacy and follow-up: contributor identities and credentials are intentionally omitted. Do not infer or request student personal information. Remain ready to answer follow-up questions using only this same data, cite the relevant council or initiative, separate facts from interpretation, and say when the records cannot answer.',
+      '',
+      'Platform overview (for orientation):',
+      yearSummary,
+      '',
+      'Complete structured source data (JSON; factual source of truth):',
+      JSON.stringify(reportData, null, 2),
+    ].join('\n');
+  }, [councils, data, yearSummary]);
+
+  const orderedAiProviders = useMemo(() => {
+    if (!lastAiProvider) return AI_PROVIDERS;
+    return [...AI_PROVIDERS].sort((a, b) => Number(b.id === lastAiProvider) - Number(a.id === lastAiProvider));
+  }, [lastAiProvider]);
+
+  async function openAiSummary(providerId) {
+    setAiMenuOpen(false);
+    setLastAiProvider(providerId);
+    try { localStorage.setItem(AI_PROVIDER_STORAGE_KEY, providerId); } catch { /* storage can be disabled */ }
+    const encodedPrompt = encodeURIComponent(yearSummaryPrompt);
+    if (providerId === 'gemini') {
+      window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(yearSummaryPrompt);
+        copied = true;
+      } catch {
+        const field = document.createElement('textarea');
+        field.value = yearSummaryPrompt;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        copied = document.execCommand('copy');
+        field.remove();
+      }
+      setNotice(copied ? 'Full year-summary prompt copied. Paste it into the Gemini chat that opened.' : 'Gemini opened, but this browser blocked copying the prompt.');
+      return;
+    }
+    setNotice(`Opening ${AI_PROVIDERS.find(provider => provider.id === providerId)?.label || 'AI'} with the full prompt.`);
+    const url = providerId === 'chatgpt'
+      ? `codex://new?prompt=${encodedPrompt}`
+      : providerId === 'claude'
+        ? `https://claude.ai/new?q=${encodedPrompt}`
+        : `https://www.perplexity.ai/search?s=o&q=${encodedPrompt}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
   async function saveSections() {
     setSaving(true);
     setNotice('');
@@ -87,20 +195,6 @@ export default function HocDashboard({ session }) {
     }
   }
 
-  function openChatGPTSummary() {
-    const prompt = `Create a clear, balanced year-end summary for the Council Innovation Platform for academic year ${CURRENT_ACADEMIC_YEAR}. Use the report details below to highlight outcomes, patterns across councils, successful work, pending work, and practical priorities for next year. Do not invent facts or rank councils solely by score.\n\n${yearSummary}`;
-    window.open(`https://chatgpt.com/?q=${encodeURIComponent(prompt)}`, '_blank', 'noopener,noreferrer');
-    const file = new Blob([yearSummary], { type: 'text/markdown;charset=utf-8' });
-    const downloadUrl = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.download = `cip-year-summary-${CURRENT_ACADEMIC_YEAR}.md`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-  }
-
   if (loading) return <div className="min-h-screen grid place-items-center"><Loader2 className="animate-spin text-muted-foreground" size={24} /></div>;
 
   return (
@@ -113,9 +207,17 @@ export default function HocDashboard({ session }) {
             <h1 className="text-2xl font-semibold mt-1">Head of Councils</h1>
             <p className="text-sm text-muted-foreground mt-1">Review council progress and keep your own shared sections.</p>
           </div>
-            <button onClick={openChatGPTSummary} title="Downloads a Markdown copy and opens ChatGPT with the report details in the prompt" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-foreground text-background font-semibold text-sm hover:opacity-90">
-            <BookOpen size={17} /> Download year summary and open in ChatGPT <ExternalLink size={14} />
-          </button>
+            <div className="relative">
+              <button onClick={() => setAiMenuOpen(open => !open)} aria-expanded={aiMenuOpen} aria-haspopup="menu" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-foreground text-background font-semibold text-sm hover:opacity-90">
+                <Sparkles size={17} /> Year summary with AI <ChevronRight size={15} className={aiMenuOpen ? 'rotate-90 transition-transform' : 'transition-transform'} />
+              </button>
+              {aiMenuOpen && <div role="menu" aria-label="Choose an AI for the year summary" className="absolute right-0 top-full z-30 mt-2 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-xl">
+                {orderedAiProviders.map(provider => <button key={provider.id} role="menuitem" onClick={() => openAiSummary(provider.id)} className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-muted">
+                  <span className="mt-0.5 text-muted-foreground">{provider.id === 'gemini' ? <Copy size={15} /> : <ExternalLink size={15} />}</span>
+                  <span className="min-w-0 flex-1"><span className="flex items-center gap-2 text-sm font-medium">{provider.label}{provider.id === lastAiProvider && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Last used</span>}</span><span className="mt-0.5 block text-xs text-muted-foreground">{provider.detail}</span></span>
+                </button>)}
+              </div>}
+            </div>
         </header>
 
         {notice && <p className="text-sm text-muted-foreground" role="status">{notice}</p>}

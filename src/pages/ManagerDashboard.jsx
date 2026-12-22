@@ -106,6 +106,7 @@ export default function ManagerDashboard({ session }) {
   const totalPending = uniqueInitiatives.filter(i => String(i.status || '').toLowerCase() === 'pending').length;
   const totalApproved = uniqueInitiatives.filter(i => String(i.status || '').toLowerCase() === 'approved').length;
   const avgScore = Math.round(councils.reduce((s, c) => s + c.impactScore, 0) / councils.length);
+  const visualScoreCeiling = Math.max(5, Math.max(...councils.map(council => council.impactScore)) * 1.12);
 
   return (
     <div className="min-h-screen bg-background">
@@ -204,8 +205,8 @@ export default function ManagerDashboard({ session }) {
                   </div>
 
                   {/* Progress bar */}
-                  <div className="progress-bar mb-3">
-                    <div className="progress-bar-fill" style={{ width: `${Math.min(council.impactScore, 100)}%` }} />
+                  <div className="progress-bar mb-3" title={`Actual score ${council.impactScore}/100; bar uses an adaptive scale for comparison`}>
+                    <div className="progress-bar-fill" style={{ width: `${Math.min(council.impactScore / visualScoreCeiling * 100, 100)}%` }} />
                   </div>
 
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">
