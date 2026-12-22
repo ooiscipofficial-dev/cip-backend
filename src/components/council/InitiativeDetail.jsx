@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import StatusPill from '../../components/ui/StatusPill';
+import { COUNCILS_DATA } from '../../lib/mockData';
 import { Pencil, ArrowLeft, MessageSquare, Star, Calendar, Repeat, Clock, CheckSquare, AlertTriangle, ShieldCheck, XCircle, RotateCcw, Trash2, Users } from 'lucide-react';
 export default function InitiativeDetail({
   initiative, onBack, onEdit, isManager, isPresident,
-  onAddComment, onApprove, onReject, onMarkExecution, onRevert, onDeleteComment
+  onAddComment, onApprove, onReject, onMarkExecution, onRevert, onDeleteComment,
+  onSaveCollaborators
 }) {
   const [commentText, setCommentText] = useState('');
   const [showCommentBox, setShowCommentBox] = useState(false);
   const [showExecutionBox, setShowExecutionBox] = useState(false);
+  const [showCollabModal, setShowCollabModal] = useState(false);
   const [execNote, setExecNote] = useState(initiative.successNote || '');
 
   // NEW: State to trigger the review modal
@@ -57,6 +60,18 @@ export default function InitiativeDetail({
             if (reviewType === 'approve') onApprove?.(initiative.id, data);
             if (reviewType === 'reject') onReject?.(initiative.id, data);
             setReviewType(null);
+          }}
+        />
+      )}
+
+      {/* COLLABORATING COUNCILS MODAL (Manager) */}
+      {showCollabModal && (
+        <CollaborationModal
+          initiative={initiative}
+          onClose={() => setShowCollabModal(false)}
+          onSave={async (selectedIds) => {
+            await onSaveCollaborators?.(initiative.id, selectedIds);
+            setShowCollabModal(false);
           }}
         />
       )}
@@ -132,6 +147,12 @@ export default function InitiativeDetail({
             <button onClick={() => setShowExecutionBox(s => !s)}
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-emerald-300 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors">
               <CheckSquare size={12} /> Mark Completed
+            </button>
+          )}
+          {isManager && onSaveCollaborators && (
+            <button onClick={() => setShowCollabModal(true)}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-indigo-200 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors">
+              <Users size={12} /> Collaborations
             </button>
           )}
           {onEdit && (
@@ -236,6 +257,32 @@ export default function InitiativeDetail({
       )}
 
       {/* Lead */}
+      {(initiative.collaboratingCouncils?.length > 0 || initiative.isCollaboration) && (
+        <Section title="Collaborating Councils">
+          <div className="flex flex-wrap gap-2">
+            {(() => {
+              const ownerId = initiative.leadCouncilId || initiative.councilId;
+              const owner = COUNCILS_DATA.find(c => c.id === ownerId);
+              return owner ? (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-muted font-medium">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: owner.color }} />
+                  {owner.name} (Lead)
+                </span>
+              ) : null;
+            })()}
+            {(initiative.collaboratingCouncils || []).map(cid => {
+              const c = COUNCILS_DATA.find(item => item.id === cid);
+              return (
+                <span key={cid} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-indigo-200 bg-indigo-50 text-indigo-700 font-medium">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: c?.color || '#6366f1' }} />
+                  {c?.name || cid}
+                </span>
+              );
+            })}
+          </div>
+        </Section>
+      )}
+
       {(initiative.lead?.name || initiative.lead?.councilName) && (
         <Section title="Initiative Lead">
           <div className="space-y-3">
@@ -463,6 +510,68 @@ function InfoBox({ title, children }) {
     <div className="border border-border rounded-xl p-3 bg-background">
       <p className="text-xs font-medium text-muted-foreground mb-1">{title}</p>
       <p className="text-sm">{children}</p>
+    </div>
+  );
+}
+
+function CollaborationModal({ initiative, onClose, onSave }) {
+  const ownerId = initiative.leadCouncilId || initiative.councilId;
+  const [selected, setSelected] = useState(
+    Array.isArray(initiative.collaboratingCouncils) ? initiative.collaboratingCouncils : []
+  );
+  const [saving, setSaving] = useState(false);
+
+  const toggle = (cid) => {
+    setSelected(prev => prev.includes(cid) ? prev.filter(id => id !== cid) : [...prev, cid]);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-2xl">
+        <h3 className="text-base font-bold mb-1">Edit Collaborating Councils</h3>
+        <p className="text-xs text-muted-foreground mb-4">
+          Select councils collaborating on <strong>{initiative.title}</strong>. Every selected council receives full Impact Score credit.
+        </p>
+        <div className="flex flex-wrap gap-2 mb-6 max-h-60 overflow-y-auto">
+          {COUNCILS_DATA.filter(c => c.id !== ownerId).map(c => {
+            const active = selected.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => toggle(c.id)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition-colors ${
+                  active
+                    ? 'bg-foreground text-background border-foreground font-medium'
+                    : 'bg-background text-muted-foreground border-border hover:text-foreground hover:bg-muted'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: c.color }} />
+                {c.name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-3">
+          <button onClick={onClose} className="flex-1 px-4 py-2 text-sm border border-border rounded-lg hover:bg-muted">
+            Cancel
+          </button>
+          <button
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onSave(selected);
+              } finally {
+                setSaving(false);
+              }
+            }}
+            className="flex-1 px-4 py-2 text-sm font-bold text-background bg-foreground rounded-lg hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'Save Collaborations'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

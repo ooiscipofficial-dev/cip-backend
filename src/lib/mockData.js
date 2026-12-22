@@ -49,6 +49,7 @@ export const INITIATIVE_TEMPLATE = {
     mainStudents: [],
   },
   contributors: [],
+  collaboratingCouncils: [],
   execution: [
     { phase: "Planning",            note: "", status: "Not Started" },
     { phase: "Execution",           note: "", status: "Not Started" },

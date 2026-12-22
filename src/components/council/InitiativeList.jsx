@@ -148,9 +148,16 @@ export default function InitiativeList({
           {categorizedData.successful.length === 0 && <div className="text-center py-12 text-muted-foreground text-sm">No successful initiatives yet.</div>}
           {categorizedData.successful.map(s => (
             <div key={s.id} onClick={() => onSelect?.(s)} className="border border-amber-100 rounded-xl p-3 bg-amber-50/20 cursor-pointer">
-              <div className="flex justify-between items-center">
-                <p className="text-sm font-medium">{s.title}</p>
-                <CheckCircle size={14} className="text-amber-600" />
+              <div className="flex justify-between items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-medium">{s.title}</p>
+                  {(s.collaboratingCouncils?.length > 0 || s.isCollaboration) && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      Collab
+                    </span>
+                  )}
+                </div>
+                <CheckCircle size={14} className="text-amber-600 flex-shrink-0" />
               </div>
             </div>
           ))}
@@ -165,9 +172,16 @@ export default function InitiativeList({
             {categorizedData.approved.length === 0 && <p className="text-xs text-muted-foreground px-1 italic">None</p>}
             {categorizedData.approved.map(a => (
               <div key={a.id} onClick={() => onSelect?.(a)} className="border border-emerald-100 rounded-xl p-3 bg-emerald-50/10 cursor-pointer mb-2">
-                <div className="flex justify-between items-center">
-                  <p className="text-sm font-medium">{a.title}</p>
-                  <CheckCircle size={14} className="text-emerald-600" />
+                <div className="flex justify-between items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-medium">{a.title}</p>
+                    {(a.collaboratingCouncils?.length > 0 || a.isCollaboration) && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Collab
+                      </span>
+                    )}
+                  </div>
+                  <CheckCircle size={14} className="text-emerald-600 flex-shrink-0" />
                 </div>
               </div>
             ))}

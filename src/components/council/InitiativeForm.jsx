@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { INITIATIVE_TEMPLATE } from '../../lib/mockData';
+import { INITIATIVE_TEMPLATE, COUNCILS_DATA } from '../../lib/mockData';
 import { generateInitiativeId, hasExecutionDateConflict } from '../../lib/dataStore';
 import { X, Plus, Trash2, ExternalLink, AlertTriangle } from 'lucide-react';
 import {
@@ -36,11 +36,13 @@ export default function InitiativeForm({ councilId, council, initial, onSave, on
     ...INITIATIVE_TEMPLATE,
     ...initial,
     lead: normalizeLead(initial.lead),
+    collaboratingCouncils: Array.isArray(initial.collaboratingCouncils) ? initial.collaboratingCouncils : [],
     contributors: initial.contributors?.length ? initial.contributors : [{ name: '', role: '', class: '', section: '', imageUrl: '' }],
     execution: initial.execution?.length ? initial.execution : INITIATIVE_TEMPLATE.execution,
   } : {
     ...INITIATIVE_TEMPLATE,
     lead: normalizeLead(INITIATIVE_TEMPLATE.lead),
+    collaboratingCouncils: [],
     contributors: [{ name: '', role: '', class: '', section: '', imageUrl: '' }],
     execution: INITIATIVE_TEMPLATE.execution.map(e => ({ ...e })),
   });
@@ -67,6 +69,7 @@ export default function InitiativeForm({ councilId, council, initial, onSave, on
       ...INITIATIVE_TEMPLATE,
       ...initial,
       lead: normalizeLead(initial.lead),
+      collaboratingCouncils: Array.isArray(initial.collaboratingCouncils) ? initial.collaboratingCouncils : [],
       contributors: initial.contributors?.length 
         ? initial.contributors 
         : [{ name: '', role: '', class: '', section: '', imageUrl: '' }],
@@ -79,6 +82,7 @@ export default function InitiativeForm({ councilId, council, initial, onSave, on
     setForm({
       ...INITIATIVE_TEMPLATE,
       lead: normalizeLead(INITIATIVE_TEMPLATE.lead),
+      collaboratingCouncils: [],
       contributors: [{ name: '', role: '', class: '', section: '', imageUrl: '' }],
       execution: INITIATIVE_TEMPLATE.execution.map(e => ({ ...e })),
     });
@@ -158,6 +162,16 @@ export default function InitiativeForm({ councilId, council, initial, onSave, on
       const arr = [...lead.mainStudents];
       arr[idx] = { ...arr[idx], [field]: value };
       return { ...f, lead: { ...lead, mainStudents: arr } };
+    });
+  }
+
+  function toggleCollaboratingCouncil(targetCouncilId) {
+    setForm(f => {
+      const current = Array.isArray(f.collaboratingCouncils) ? f.collaboratingCouncils : [];
+      const next = current.includes(targetCouncilId)
+        ? current.filter(id => id !== targetCouncilId)
+        : [...current, targetCouncilId];
+      return { ...f, collaboratingCouncils: next };
     });
   }
 
@@ -390,6 +404,37 @@ export default function InitiativeForm({ councilId, council, initial, onSave, on
             )}
           </div>
         </Section>
+
+        {/* Collaborating Councils (Manager only) */}
+        {isManager && (
+          <Section title="Collaborating Councils">
+            <p className="text-xs text-muted-foreground mb-2">
+              Selected councils share this initiative and receive full Impact Score credit.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {COUNCILS_DATA
+                .filter(c => c.id !== (form.leadCouncilId || form.councilId || councilId))
+                .map(c => {
+                  const selected = (form.collaboratingCouncils || []).includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => toggleCollaboratingCouncil(c.id)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition-colors ${
+                        selected
+                          ? 'bg-foreground text-background border-foreground font-medium'
+                          : 'bg-background text-muted-foreground border-border hover:text-foreground hover:bg-muted'
+                      }`}
+                    >
+                      <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: c.color }} />
+                      {c.name}
+                    </button>
+                  );
+                })}
+            </div>
+          </Section>
+        )}
 
         {/* Contributors */}
         <Section title="Contributors">

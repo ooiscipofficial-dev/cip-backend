@@ -16,7 +16,7 @@ import PadletTabs from '../components/council/PadletTabs';
 import DriveSection from '../components/council/DriveSection';
 import { COUNCILS_DATA } from '../lib/mockData';
 import {
-  getCouncilData, saveInitiative, deleteInitiative, saveCouncilInfo,
+  getCouncilData, saveInitiative, saveInitiativeCollaborators, deleteInitiative, saveCouncilInfo,
   rejectInitiative,
   addManagerComment, calculateImpactScore, markInitiativeExecution, approveInitiative, revertToPending, deleteManagerComment, trackActivity
 } from '../lib/dataStore';
@@ -287,6 +287,22 @@ export default function CouncilPage({ session }) {
     }
     await refresh();
   }
+  async function handleSaveCollaborators(initiativeId, collaboratingCouncils) {
+    if (!managerView) {
+      alert("Only managers can edit collaborating councils.");
+      return;
+    }
+    try {
+      await saveInitiativeCollaborators(initiativeId, collaboratingCouncils, session?.token);
+      await refresh();
+      const freshData = await getCouncilData(councilId);
+      const updated = (freshData?.initiatives || []).find(i => i.id === initiativeId);
+      if (updated) setSelectedInitiative(updated);
+    } catch (err) {
+      alert(err.message || "Failed to update collaborating councils.");
+    }
+  }
+
   async function handleRevert(initiativeId) {
         setIsLoading(true);
         try {
@@ -369,6 +385,7 @@ export default function CouncilPage({ session }) {
                 initial={editingInitiative} 
                 councilId={councilId} 
                 council={mergedCouncil}
+                isManager={managerView}
                 onSave={handleSaveInitiative} 
                 onCancel={() => {setShowForm(false);setEditingInitiative(null);}} 
               />
@@ -386,6 +403,7 @@ export default function CouncilPage({ session }) {
                 /* --- THESE MUST BE HERE FOR THE NETWORK CALLS TO WORK --- */
                 onApprove={managerView ? handleApprove : null} 
                 onMarkExecution={handleMarkExecution}
+                onSaveCollaborators={managerView ? handleSaveCollaborators : null}
                 /* -------------------------------------------------------- */
               />
             ) : (

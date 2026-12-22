@@ -80,6 +80,22 @@ export const councilApi = {
     return res.ok;
   },
 
+  async saveCollaboratorsAPI({ initiativeId, collaboratingCouncils, token }) {
+    const res = await fetch(`${API_BASE}/initiatives/collaborators`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token || ''}`
+      },
+      body: JSON.stringify({ initiativeId, collaboratingCouncils })
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(payload.error || payload.details || 'Failed to update collaborating councils');
+    }
+    return payload;
+  },
+
   async approveInitiativeAPI(data) {
     const res = await fetch(`${API_BASE}/initiatives/approve`, {
       method: 'POST',

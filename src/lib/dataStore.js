@@ -55,6 +55,10 @@ export async function saveInitiative(councilId, initiative) {
   return await councilApi.saveInitiativeAPI({ councilId, ...initiative });
 }
 
+export async function saveInitiativeCollaborators(initiativeId, collaboratingCouncils, token) {
+  return await councilApi.saveCollaboratorsAPI({ initiativeId, collaboratingCouncils, token });
+}
+
 // ... other logic functions (reject, approve, etc.) should follow the same 
 // "Get Data -> Modify -> syncCouncilToCloud" pattern.
 

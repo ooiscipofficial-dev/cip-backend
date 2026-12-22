@@ -56,9 +56,17 @@ export default function ManagerDashboard({ session }) {
     };
   });
 
-  const totalInitiatives = councils.reduce((s, c) => s + c.initiativeCount, 0);
-  const totalPending = councils.reduce((s, c) => s + c.pendingCount, 0);
-  const totalApproved = councils.reduce((s, c) => s + c.approvedCount, 0);
+  const uniqueInitiativesMap = new Map();
+  councils.forEach(c => {
+    const data = storeData[c.id] || {};
+    (data.initiatives || []).forEach(ini => {
+      if (ini?.id && !uniqueInitiativesMap.has(ini.id)) uniqueInitiativesMap.set(ini.id, ini);
+    });
+  });
+  const uniqueInitiatives = [...uniqueInitiativesMap.values()];
+  const totalInitiatives = uniqueInitiatives.length;
+  const totalPending = uniqueInitiatives.filter(i => String(i.status || '').toLowerCase() === 'pending').length;
+  const totalApproved = uniqueInitiatives.filter(i => String(i.status || '').toLowerCase() === 'approved').length;
   const avgScore = Math.round(councils.reduce((s, c) => s + c.impactScore, 0) / councils.length);
 
   return (
