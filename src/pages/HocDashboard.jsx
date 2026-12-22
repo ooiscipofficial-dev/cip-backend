@@ -79,7 +79,7 @@ export default function HocDashboard({ session }) {
             <LayoutGrid size={18} /><span><strong className="block text-sm">HOC Council Workspace</strong><small className="text-xs text-muted-foreground">Initiatives, execution calendar, Padlet, Drive, and council info</small></span><ChevronRight size={14} className="ml-auto shrink-0" />
           </Link>
           <Link to="/hoc/activity" className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40">
-            <Activity size={18} /><span><strong className="block text-sm">HOC Activity Monitoring</strong><small className="text-xs text-muted-foreground">Review activity from the four HOC accounts</small></span><ChevronRight size={14} className="ml-auto shrink-0" />
+            <Activity size={18} /><span><strong className="block text-sm">Council Activity Monitoring</strong><small className="text-xs text-muted-foreground">Review council activity, grouped by team position</small></span><ChevronRight size={14} className="ml-auto shrink-0" />
           </Link>
           <a href="https://council-innovation-platform.vercel.app/council.html?council=head-of-councils" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40">
             <ExternalLink size={18} /><span><strong className="block text-sm">Public HOC Page</strong><small className="text-xs text-muted-foreground">View initiatives and showcase Padlet as students see them</small></span><ChevronRight size={14} className="ml-auto shrink-0" />

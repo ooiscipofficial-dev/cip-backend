@@ -24,6 +24,7 @@ export default function ActivityAuditPage({ session }) {
   const [scope, setScope] = useState('month');
   const [month, setMonth] = useState(currentMonth);
   const [year, setYear] = useState(currentYear);
+  const [positionFilter, setPositionFilter] = useState('all');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -54,6 +55,8 @@ export default function ActivityAuditPage({ session }) {
       const key = `${item.councilId || ''}|${item.actorUsername || name}`;
       const row = members.get(key) || {
         key, name, username: item.actorUsername || '', councilId: item.councilId || '—',
+        councilName: item.councilName || item.councilId || '—',
+        position: item.actorRole || item.actorType || 'Position not recorded',
         logins: [], initiatives: [], activeSeconds: 0, activityCount: 0
       };
       row.activityCount += 1;
@@ -72,12 +75,19 @@ export default function ActivityAuditPage({ session }) {
     return [...members.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [items, isHocView]);
 
+  const positions = useMemo(() => [...new Set(rows.map(row => row.position).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [rows]);
+  const visibleRows = positionFilter === 'all' ? rows : rows.filter(row => row.position === positionFilter);
+  const positionSummary = useMemo(() => positions.map(position => {
+    const membersForPosition = rows.filter(row => row.position === position);
+    return { position, people: membersForPosition.length, activities: membersForPosition.reduce((total, row) => total + row.activityCount, 0) };
+  }), [positions, rows]);
+
   const periodLabel = scope === 'year' ? year : month;
 
   function exportCsv() {
-    const headers = ['Member', 'Username', 'Council', 'Login count', 'Login dates', 'Initiatives activity', 'Time logged in', 'Recorded activities'];
-    const values = rows.map(row => [
-      row.name, row.username, row.councilId, row.logins.length,
+    const headers = ['Member', 'Position', 'Username', 'Council', 'Login count', 'Login dates', 'Initiatives activity', 'Time logged in', 'Recorded activities'];
+    const values = visibleRows.map(row => [
+      row.name, row.position, row.username, row.councilName, row.logins.length,
       row.logins.map(date => new Date(date).toLocaleString()).join(' | '),
       [...new Set(row.initiatives)].join(' | '), formatDuration(row.activeSeconds), row.activityCount
     ]);
@@ -85,7 +95,7 @@ export default function ActivityAuditPage({ session }) {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `member-activity-${periodLabel}.csv`;
+    link.download = `${isHocView ? 'council-body' : 'member'}-activity-${periodLabel}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -96,8 +106,8 @@ export default function ActivityAuditPage({ session }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <Link to={isHocView ? '/hoc' : '/manager'} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-2"><ArrowLeft size={12} /> {isHocView ? 'HOC dashboard' : 'Manager dashboard'}</Link>
-          <h1 className="text-lg font-semibold">{scope === 'year' ? `Full-Year ${isHocView ? 'HOC Team' : 'Member'} Activity (${year})` : `${isHocView ? 'HOC Team' : 'Member'} Activity`}</h1>
-          <p className="text-xs text-muted-foreground">Login history, initiatives created or updated, and recorded time in the {isHocView ? 'shared HOC workspace' : 'council workspaces'}.</p>
+          <h1 className="text-lg font-semibold">{scope === 'year' ? `Full-Year ${isHocView ? 'Council Body' : 'Member'} Activity (${year})` : `${isHocView ? 'Council Body' : 'Member'} Activity`}</h1>
+          <p className="text-xs text-muted-foreground">{isHocView ? 'Review recorded activity across all councils and categorize council members by their assigned team position.' : 'Login history, initiative activity, and recorded time in council workspaces.'}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
@@ -127,10 +137,14 @@ export default function ActivityAuditPage({ session }) {
           <button onClick={exportCsv} disabled={!rows.length} className="flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg bg-foreground text-background disabled:opacity-50"><Download size={13} /> Export CSV</button>
         </div>
       </div>
+      {isHocView && positionSummary.length > 0 && <section aria-label="Activity by council position" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <button type="button" onClick={() => setPositionFilter('all')} className={`rounded-xl border p-3 text-left ${positionFilter === 'all' ? 'border-foreground bg-muted/50' : 'border-border bg-card'}`}><span className="block text-xs text-muted-foreground">All positions</span><strong className="mt-1 block text-sm">{rows.length} team members</strong><span className="text-xs text-muted-foreground">{rows.reduce((total, row) => total + row.activityCount, 0)} recorded activities</span></button>
+        {positionSummary.map(group => <button type="button" key={group.position} onClick={() => setPositionFilter(group.position)} className={`rounded-xl border p-3 text-left ${positionFilter === group.position ? 'border-foreground bg-muted/50' : 'border-border bg-card'}`}><span className="block truncate text-xs text-muted-foreground">{group.position}</span><strong className="mt-1 block text-sm">{group.people} team members</strong><span className="text-xs text-muted-foreground">{group.activities} recorded activities</span></button>)}
+      </section>}
       <div className="border border-border rounded-xl bg-card overflow-x-auto">
-        {loading ? <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-muted-foreground" size={22} /></div> : error ? <p className="p-8 text-sm text-red-600">{error}</p> : rows.length ? <table className="w-full min-w-[900px] text-xs">
-          <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="p-3 font-medium">{isHocView ? 'HOC account' : 'Member'}</th><th className="p-3 font-medium">Council</th><th className="p-3 font-medium">Logins</th><th className="p-3 font-medium">When logged in</th><th className="p-3 font-medium">Initiatives activity</th><th className="p-3 font-medium">Time logged in</th><th className="p-3 font-medium">Activities</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.key} className="border-t border-border align-top"><td className="p-3 font-medium">{row.name}{row.username && <span className="block mt-0.5 font-normal text-muted-foreground">@{row.username}</span>}</td><td className="p-3">{row.councilId}</td><td className="p-3">{row.logins.length}</td><td className="p-3 max-w-64 text-muted-foreground">{row.logins.length ? row.logins.slice(0, 6).map(date => new Date(date).toLocaleString()).join(', ') + (row.logins.length > 6 ? ` (+${row.logins.length - 6} more)` : '') : 'No sign-in recorded'}</td><td className="p-3 max-w-72">{[...new Set(row.initiatives)].join(', ') || '—'}</td><td className="p-3 whitespace-nowrap">{formatDuration(row.activeSeconds)}</td><td className="p-3">{row.activityCount}</td></tr>)}</tbody>
+        {loading ? <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-muted-foreground" size={22} /></div> : error ? <p className="p-8 text-sm text-red-600">{error}</p> : visibleRows.length ? <table className="w-full min-w-[1000px] text-xs">
+          <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="p-3 font-medium">Member</th><th className="p-3 font-medium">Position</th><th className="p-3 font-medium">Council</th><th className="p-3 font-medium">Logins</th><th className="p-3 font-medium">When logged in</th><th className="p-3 font-medium">Initiatives activity</th><th className="p-3 font-medium">Time logged in</th><th className="p-3 font-medium">Activities</th></tr></thead>
+          <tbody>{visibleRows.map(row => <tr key={row.key} className="border-t border-border align-top"><td className="p-3 font-medium">{row.name}{row.username && <span className="block mt-0.5 font-normal text-muted-foreground">@{row.username}</span>}</td><td className="p-3">{row.position}</td><td className="p-3">{row.councilName}</td><td className="p-3">{row.logins.length}</td><td className="p-3 max-w-64 text-muted-foreground">{row.logins.length ? row.logins.slice(0, 6).map(date => new Date(date).toLocaleString()).join(', ') + (row.logins.length > 6 ? ` (+${row.logins.length - 6} more)` : '') : 'No sign-in recorded'}</td><td className="p-3 max-w-72">{[...new Set(row.initiatives)].join(', ') || '—'}</td><td className="p-3 whitespace-nowrap">{formatDuration(row.activeSeconds)}</td><td className="p-3">{row.activityCount}</td></tr>)}</tbody>
         </table> : <p className="py-16 text-center text-sm text-muted-foreground">No member activity recorded for this {scope === 'year' ? 'year' : 'month'}.</p>}
       </div>
     </main>

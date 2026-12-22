@@ -66,7 +66,7 @@ export default function CouncilPage({ session }) {
 
   useEffect(() => {
     const startedAt = Date.now();
-    const actor = { councilId, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager' };
+    const actor = { councilId, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', actorRole: session?.role || session?.type || 'Manager' };
     trackActivity({ ...actor, action: 'Opened council workspace' });
     return () => trackActivity({ ...actor, action: 'Active council workspace time', activeSeconds: Math.round((Date.now() - startedAt) / 1000) });
   }, [councilId, session?.name, session?.username, session?.type]);
@@ -103,7 +103,7 @@ export default function CouncilPage({ session }) {
       const isNew = !formData.id || !councilData.initiatives?.some(item => item.id === formData.id);
       const success = await saveInitiative(councilId, formData);
       if (success) {
-        await trackActivity({ councilId, initiativeId: formData.id, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', action: isNew ? `Created initiative: ${formData.title}` : `Updated initiative: ${formData.title}` });
+        await trackActivity({ councilId, initiativeId: formData.id, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', actorRole: session?.role || session?.type || 'Manager', action: isNew ? `Created initiative: ${formData.title}` : `Updated initiative: ${formData.title}` });
         await refresh();
         setShowForm(false);
         setEditingInitiative(null);
@@ -301,12 +301,13 @@ export default function CouncilPage({ session }) {
       actorName: session?.name || session?.username || council.name,
       actorUsername: session?.username || '',
       actorType: session?.type || 'member',
+      actorRole: session?.role || session?.type || 'Member',
       action: `${banner.id ? 'Updated' : 'Posted'} ${banner.isSiteWide ? 'site-wide ' : ''}banner: ${banner.title}`,
     });
   }
   async function handleDeleteBanner(bannerId) {
     await deleteBanner(bannerId, session?.token);
-    await trackActivity({ councilId, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', action: 'Removed a council banner' });
+    await trackActivity({ councilId, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', actorRole: session?.role || session?.type || 'Member', action: 'Removed a council banner' });
   }
   async function handleSaveCollaborators(initiativeId, collaboratingCouncils) {
     if (!managerView) {
