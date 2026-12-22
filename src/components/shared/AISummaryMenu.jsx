@@ -20,7 +20,14 @@ export default function AISummaryMenu({ sourceUrl, scopeLabel = 'the Council Inn
     ? [...PROVIDERS].sort((a, b) => Number(b.id === lastUsed) - Number(a.id === lastUsed))
     : PROVIDERS, [lastUsed]);
 
-  const prompt = `Create a balanced, evidence-based year-end summary for ${scopeLabel}. Use the public plain-text source as the detailed report data: ${sourceUrl}. Cover outcomes, useful cross-council patterns, pending work, data gaps, and practical priorities for next year. Use only facts in that source, do not invent details or judge impact from scores alone, and keep the source in context for follow-up questions. If you cannot open the source, tell me so instead of guessing.`;
+  const freshSourceUrl = (() => {
+    try {
+      const url = new URL(sourceUrl);
+      url.searchParams.set('_fresh', String(Date.now()));
+      return url.toString();
+    } catch { return sourceUrl; }
+  })();
+  const prompt = `Create a balanced, evidence-based year-end summary for ${scopeLabel}. Use the public plain-text source as the detailed report data: ${freshSourceUrl}. Cover outcomes, useful cross-council patterns, pending work, data gaps, and practical priorities for next year. Use only facts in that source, do not invent details or judge impact from scores alone, and keep the source in context for follow-up questions. If you cannot open the source, tell me so instead of guessing.`;
 
   async function choose(providerId) {
     setOpen(false);
