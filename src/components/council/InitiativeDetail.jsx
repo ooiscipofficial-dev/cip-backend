@@ -530,7 +530,7 @@ function CollaborationModal({ initiative, onClose, onSave }) {
       <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-2xl">
         <h3 className="text-base font-bold mb-1">Edit Collaborating Councils</h3>
         <p className="text-xs text-muted-foreground mb-4">
-          Select councils collaborating on <strong>{initiative.title}</strong>. Every selected council receives full Impact Score credit.
+          Select councils collaborating on <strong>{initiative.title}</strong>. Collaborating councils receive 25% supporting Impact Score credit (lead council gets 100%).
         </p>
         <div className="flex flex-wrap gap-2 mb-6 max-h-60 overflow-y-auto">
           {COUNCILS_DATA.filter(c => c.id !== ownerId).map(c => {

@@ -409,7 +409,7 @@ export default function InitiativeForm({ councilId, council, initial, onSave, on
         {isManager && (
           <Section title="Collaborating Councils">
             <p className="text-xs text-muted-foreground mb-2">
-              Selected councils share this initiative and receive full Impact Score credit.
+              Selected councils share this initiative and receive 25% supporting Impact Score credit (the lead council gets 100%).
             </p>
             <div className="flex flex-wrap gap-2">
               {COUNCILS_DATA

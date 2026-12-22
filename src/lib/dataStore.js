@@ -215,6 +215,8 @@ export async function getAllCouncilsData() {
   }
 }
 export function calculateImpactScore(baseScore, data) {
+  const isCollab = (i) => i?.isCollaboration === true || i?.isCollaboration === 1 || i?.isCollaboration === '1';
+  const weightOf = (i) => (isCollab(i) ? 0.25 : 1.0);
   const initiatives = data?.initiatives || [];
   const approved = data?.approvedList || data?.approved || initiatives.filter(i => i.status === 'approved');
   const successful = data?.successfulInitiatives || initiatives.filter(i => i.isSuccessful === true || i.isSuccessful === 1 || i.isSuccessful === '1');
@@ -222,13 +224,14 @@ export function calculateImpactScore(baseScore, data) {
   const rawBase = Number(baseScore ?? data?.baseScore ?? data?.info?.baseScore ?? 0);
   const base = Number.isFinite(rawBase) ? Math.min(50, Math.max(0, rawBase)) : 0;
 
-  const activity = Math.min(initiatives.length * 0.5, 10);
-  const approval = Math.min(approved.length * 1.0, 10);
-  const execution = Math.min(successful.length * 3.0, 30);
-  const rejectionPenalty = Math.min(rejected.length * 1.5, 15);
+  const activity = Math.min(initiatives.reduce((sum, i) => sum + 0.5 * weightOf(i), 0), 10);
+  const approval = Math.min(approved.reduce((sum, i) => sum + 1.0 * weightOf(i), 0), 10);
+  const execution = Math.min(successful.reduce((sum, i) => sum + 3.0 * weightOf(i), 0), 30);
+  const rejectionPenalty = Math.min(rejected.filter(i => !isCollab(i)).length * 1.5, 15);
 
   const today = new Date().toISOString().split('T')[0];
   const overduePenalty = initiatives.filter(i =>
+    !isCollab(i) &&
     i.executionDate &&
     i.executionDate < today &&
     !(i.isSuccessful === true || i.isSuccessful === 1 || i.isSuccessful === '1')
