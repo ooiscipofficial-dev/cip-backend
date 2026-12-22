@@ -10,7 +10,7 @@ const PROVIDERS = [
   { id: 'perplexity', label: 'Open in Perplexity', detail: 'Start a Perplexity search with the short prompt' },
 ];
 
-export default function AISummaryMenu({ sourceUrl, scopeLabel = 'the Council Innovation Platform' }) {
+export default function AISummaryMenu({ sourceUrl, scopeLabel = 'the Council Innovation Platform', councilSpecific = false }) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [lastUsed, setLastUsed] = useState(() => {
@@ -27,7 +27,10 @@ export default function AISummaryMenu({ sourceUrl, scopeLabel = 'the Council Inn
       return url.toString();
     } catch { return sourceUrl; }
   })();
-  const prompt = `Create a balanced, evidence-based year-end summary for ${scopeLabel}. Use the public plain-text source as the detailed report data: ${freshSourceUrl}. Cover outcomes, useful cross-council patterns, pending work, data gaps, and practical priorities for next year. Use only facts in that source, do not invent details or judge impact from scores alone, and keep the source in context for follow-up questions. If you cannot open the source, tell me so instead of guessing.`;
+  const focus = councilSpecific
+    ? 'Focus only on this council. Cover initiative outcomes and progress, pending work, useful lessons, data gaps, and practical priorities for next year. Do not compare it with other councils.'
+    : 'Cover outcomes, useful cross-council patterns, pending work, data gaps, and practical priorities for next year.';
+  const prompt = `Create a balanced, evidence-based year-end summary for ${scopeLabel}. Use the public plain-text source as the detailed report data: ${freshSourceUrl}. ${focus} Use only facts in that source, do not invent details or judge impact from scores alone, and keep the source in context for follow-up questions. If you cannot open the source, tell me so instead of guessing.`;
 
   async function choose(providerId) {
     setOpen(false);

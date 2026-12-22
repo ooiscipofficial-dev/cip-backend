@@ -25,6 +25,7 @@ import { LayoutGrid, Calendar, Settings, Plus, Layout, HardDrive, Globe, Trendin
 import CommonsView from '../components/council/CommonsView';
 import StrategicManager from '../components/council/StrategicManager';
 import BannerComposer from '../components/council/BannerComposer';
+import AISummaryMenu from '../components/shared/AISummaryMenu';
 
 export default function CouncilPage({ session }) {
   const { councilId } = useParams();
@@ -379,6 +380,7 @@ export default function CouncilPage({ session }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {isCouncilMember && <AISummaryMenu sourceUrl={`https://council-innovation-platform.vercel.app/api/year-summary?councilId=${encodeURIComponent(councilId)}`} scopeLabel={`${council.name} council`} councilSpecific />}
             <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
               Impact Score: {councilId === HOC_COUNCIL.id ? 'Not scored' : impactScore}
             </span>
