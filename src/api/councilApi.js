@@ -221,6 +221,15 @@ export const councilApi = {
     return (await res.json()).activity || [];
   },
 
+  async getYearlyActivityAPI(token, year) {
+    const res = await fetch(`${API_BASE}/activity/yearly?year=${encodeURIComponent(year)}`, {
+      headers: { Authorization: `Bearer ${token || ''}` },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('Failed to load full-year activity audit');
+    return (await res.json()).activity || [];
+  },
+
   async getDriveLinkAPI(scope, councilId) {
     const params = new URLSearchParams({ scope });
     if (councilId) params.set('councilId', councilId);

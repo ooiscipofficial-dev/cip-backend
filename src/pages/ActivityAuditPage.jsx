@@ -2,10 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Download, Loader2, RefreshCw } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
-import { getMonthlyActivity } from '../lib/dataStore';
+import { getMonthlyActivity, getYearlyActivity } from '../lib/dataStore';
 
 function currentMonth() {
   return new Date().toISOString().slice(0, 7);
+}
+
+function currentYear() {
+  return new Date().toISOString().slice(0, 4);
 }
 
 function formatDuration(seconds) {
@@ -16,7 +20,9 @@ function formatDuration(seconds) {
 }
 
 export default function ActivityAuditPage({ session }) {
+  const [scope, setScope] = useState('month');
   const [month, setMonth] = useState(currentMonth);
+  const [year, setYear] = useState(currentYear);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,7 +31,10 @@ export default function ActivityAuditPage({ session }) {
     setLoading(true);
     setError('');
     try {
-      setItems(await getMonthlyActivity(session?.token, month));
+      const data = scope === 'year'
+        ? await getYearlyActivity(session?.token, year)
+        : await getMonthlyActivity(session?.token, month);
+      setItems(data);
     } catch (err) {
       setItems([]);
       setError(err.message || 'Could not load the activity audit.');
@@ -34,7 +43,7 @@ export default function ActivityAuditPage({ session }) {
     }
   }
 
-  useEffect(() => { load(); }, [month, session?.token]);
+  useEffect(() => { load(); }, [scope, month, year, session?.token]);
 
   const rows = useMemo(() => {
     const members = new Map();
@@ -48,8 +57,13 @@ export default function ActivityAuditPage({ session }) {
       };
       row.activityCount += 1;
       if (item.action === 'Logged in') row.logins.push(item.createdAt);
-      if (String(item.action || '').startsWith('Created initiative:')) {
-        row.initiatives.push(item.action.replace('Created initiative:', '').trim());
+      const actionStr = String(item.action || '');
+      if (actionStr.startsWith('Created initiative:')) {
+        row.initiatives.push(actionStr.replace('Created initiative:', '').trim());
+      } else if (actionStr.startsWith('Updated initiative:')) {
+        row.initiatives.push(`${actionStr.replace('Updated initiative:', '').trim()} (updated)`);
+      } else if (actionStr.startsWith('Completed initiative:')) {
+        row.initiatives.push(`${actionStr.replace('Completed initiative:', '').trim()} (completed)`);
       }
       row.activeSeconds += Number(item.activeSeconds) || 0;
       members.set(key, row);
@@ -57,8 +71,10 @@ export default function ActivityAuditPage({ session }) {
     return [...members.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [items]);
 
+  const periodLabel = scope === 'year' ? year : month;
+
   function exportCsv() {
-    const headers = ['Member', 'Username', 'Council', 'Login count', 'Login dates', 'Initiatives created', 'Time logged in', 'Recorded activities'];
+    const headers = ['Member', 'Username', 'Council', 'Login count', 'Login dates', 'Initiatives activity', 'Time logged in', 'Recorded activities'];
     const values = rows.map(row => [
       row.name, row.username, row.councilId, row.logins.length,
       row.logins.map(date => new Date(date).toLocaleString()).join(' | '),
@@ -68,7 +84,7 @@ export default function ActivityAuditPage({ session }) {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `member-activity-${month}.csv`;
+    link.download = `member-activity-${periodLabel}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -79,20 +95,42 @@ export default function ActivityAuditPage({ session }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <Link to="/manager" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-2"><ArrowLeft size={12} /> Manager dashboard</Link>
-          <h1 className="text-lg font-semibold">Monthly Member Activity</h1>
-          <p className="text-xs text-muted-foreground">Login history, initiatives created, and recorded time in each council workspace.</p>
+          <h1 className="text-lg font-semibold">{scope === 'year' ? `Full-Year Member Activity (${year})` : 'Monthly Member Activity'}</h1>
+          <p className="text-xs text-muted-foreground">Login history, initiatives created/updated, and recorded time in each council workspace.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <input aria-label="Activity month" type="month" value={month} onChange={event => setMonth(event.target.value)} className="px-3 py-1.5 text-xs border border-border rounded-lg bg-background" />
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setScope('month')}
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${scope === 'month' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Month
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('year')}
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors ${scope === 'year' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              Full Year
+            </button>
+          </div>
+          {scope === 'month' ? (
+            <input aria-label="Activity month" type="month" value={month} onChange={event => setMonth(event.target.value)} className="px-3 py-1.5 text-xs border border-border rounded-lg bg-background" />
+          ) : (
+            <select aria-label="Activity year" value={year} onChange={event => setYear(event.target.value)} className="px-3 py-1.5 text-xs border border-border rounded-lg bg-background">
+              {['2025', '2026', '2027'].map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          )}
           <button onClick={load} className="p-2 border border-border rounded-lg hover:bg-muted" title="Refresh"><RefreshCw size={14} /></button>
           <button onClick={exportCsv} disabled={!rows.length} className="flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg bg-foreground text-background disabled:opacity-50"><Download size={13} /> Export CSV</button>
         </div>
       </div>
       <div className="border border-border rounded-xl bg-card overflow-x-auto">
         {loading ? <div className="py-20 flex justify-center"><Loader2 className="animate-spin text-muted-foreground" size={22} /></div> : error ? <p className="p-8 text-sm text-red-600">{error}</p> : rows.length ? <table className="w-full min-w-[900px] text-xs">
-          <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="p-3 font-medium">Member</th><th className="p-3 font-medium">Council</th><th className="p-3 font-medium">Logins</th><th className="p-3 font-medium">When logged in</th><th className="p-3 font-medium">Initiatives created</th><th className="p-3 font-medium">Time logged in</th><th className="p-3 font-medium">Activities</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.key} className="border-t border-border align-top"><td className="p-3 font-medium">{row.name}{row.username && <span className="block mt-0.5 font-normal text-muted-foreground">@{row.username}</span>}</td><td className="p-3">{row.councilId}</td><td className="p-3">{row.logins.length}</td><td className="p-3 max-w-56 text-muted-foreground">{row.logins.length ? row.logins.map(date => new Date(date).toLocaleString()).join(', ') : 'No sign-in recorded'}</td><td className="p-3 max-w-64">{[...new Set(row.initiatives)].join(', ') || '—'}</td><td className="p-3 whitespace-nowrap">{formatDuration(row.activeSeconds)}</td><td className="p-3">{row.activityCount}</td></tr>)}</tbody>
-        </table> : <p className="py-16 text-center text-sm text-muted-foreground">No member activity recorded for this month.</p>}
+          <thead className="bg-muted/60 text-left text-muted-foreground"><tr><th className="p-3 font-medium">Member</th><th className="p-3 font-medium">Council</th><th className="p-3 font-medium">Logins</th><th className="p-3 font-medium">When logged in</th><th className="p-3 font-medium">Initiatives activity</th><th className="p-3 font-medium">Time logged in</th><th className="p-3 font-medium">Activities</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.key} className="border-t border-border align-top"><td className="p-3 font-medium">{row.name}{row.username && <span className="block mt-0.5 font-normal text-muted-foreground">@{row.username}</span>}</td><td className="p-3">{row.councilId}</td><td className="p-3">{row.logins.length}</td><td className="p-3 max-w-64 text-muted-foreground">{row.logins.length ? row.logins.slice(0, 6).map(date => new Date(date).toLocaleString()).join(', ') + (row.logins.length > 6 ? ` (+${row.logins.length - 6} more)` : '') : 'No sign-in recorded'}</td><td className="p-3 max-w-72">{[...new Set(row.initiatives)].join(', ') || '—'}</td><td className="p-3 whitespace-nowrap">{formatDuration(row.activeSeconds)}</td><td className="p-3">{row.activityCount}</td></tr>)}</tbody>
+        </table> : <p className="py-16 text-center text-sm text-muted-foreground">No member activity recorded for this {scope === 'year' ? 'year' : 'month'}.</p>}
       </div>
     </main>
   </div>;

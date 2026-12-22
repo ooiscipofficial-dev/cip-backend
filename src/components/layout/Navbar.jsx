@@ -30,7 +30,7 @@ export default function Navbar({ session }) {
         <nav className="hidden sm:flex items-center gap-1 text-xs">
           {isManager && (
             <>
-              <NavLink to="/manager" label="Overview" current={location.pathname} icon={<LayoutGrid size={12} />} />
+              <NavLink to="/manager" exact label="Overview" current={location.pathname} icon={<LayoutGrid size={12} />} />
               <NavLink to="/manager/activity" label="Activity" current={location.pathname} icon={<History size={12} />} />
               <NavLink to="/calendar" label="Execution Calendar" current={location.pathname} icon={<Calendar size={12} />} />
               <NavLink to="/commons" label="Commons" current={location.pathname} icon={<Globe size={12} />} />
@@ -69,8 +69,8 @@ export default function Navbar({ session }) {
   );
 }
 
-function NavLink({ to, label, current, icon }) {
-  const active = current === to || current.startsWith(to + '/');
+function NavLink({ to, label, current, icon, exact = false }) {
+  const active = exact ? current === to : (current === to || current.startsWith(to + '/'));
   return (
     <Link to={to} className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors
       ${active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}>

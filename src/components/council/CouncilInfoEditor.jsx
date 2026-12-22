@@ -1,6 +1,25 @@
 import { useState, useEffect } from 'react';
 import { Pencil, Check, X } from 'lucide-react';
 
+const CARD_PRESETS = [
+  { name: 'Royal Violet', start: '#100c22', mid: '#4824ab', end: '#c184ff' },
+  { name: 'Ocean Gold', start: '#122638', mid: '#166a83', end: '#f0bd69' },
+  { name: 'Berry Sunset', start: '#32132d', mid: '#9b3875', end: '#f2a874' },
+  { name: 'Steel Sky', start: '#17252f', mid: '#31568e', end: '#b2c7ff' },
+  { name: 'Forest Mint', start: '#0f2922', mid: '#15803d', end: '#6ee7b7' },
+  { name: 'Crimson Dusk', start: '#2d0f18', mid: '#be123c', end: '#fda4af' },
+];
+
+function parseCardTheme(raw) {
+  if (!raw) return { start: '#100c22', mid: '#4824ab', end: '#c184ff', badge: 'CIP', tagline: 'Council Hub' };
+  if (typeof raw === 'object') return { start: '#100c22', mid: '#4824ab', end: '#c184ff', badge: 'CIP', tagline: 'Council Hub', ...raw };
+  try {
+    return { start: '#100c22', mid: '#4824ab', end: '#c184ff', badge: 'CIP', tagline: 'Council Hub', ...JSON.parse(raw) };
+  } catch {
+    return { start: '#100c22', mid: '#4824ab', end: '#c184ff', badge: 'CIP', tagline: 'Council Hub' };
+  }
+}
+
 // Presidents can edit: mission, homepage, achievement, mainProject
 // Managers can edit everything
 export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
@@ -13,6 +32,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
     homepage: storedInfo.homepage || council.homepage || '',
     feedbackFormUrl: storedInfo.feedbackFormUrl || council.feedbackFormUrl || '',
     achievement: storedInfo.achievement || council.achievement || '',
+    cardTheme: parseCardTheme(storedInfo.cardTheme || council.cardTheme),
     mainProjectTitle: storedProject.title || council.mainProject?.title || '',
     mainProjectProgress: storedProject.progress ?? council.mainProject?.progress ?? 0,
     mainProjectStatus: storedProject.status || council.mainProject?.status || 'In Progress',
@@ -27,6 +47,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
         homepage: nextInfo.homepage || council.homepage || '',
         feedbackFormUrl: nextInfo.feedbackFormUrl || council.feedbackFormUrl || '',
         achievement: nextInfo.achievement || council.achievement || '',
+        cardTheme: parseCardTheme(nextInfo.cardTheme || council.cardTheme),
         mainProjectTitle: nextProject.title || council.mainProject?.title || '',
         mainProjectProgress: nextProject.progress ?? council.mainProject?.progress ?? 0,
         mainProjectStatus: nextProject.status || council.mainProject?.status || 'In Progress',
@@ -44,7 +65,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
         return;
       }
     }
-    onSave(form);
+    onSave({ ...form, cardTheme: JSON.stringify(form.cardTheme) });
     setEditing(false);
   }
 
@@ -53,6 +74,7 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
     homepage: storedInfo.homepage || council.homepage,
     feedbackFormUrl: storedInfo.feedbackFormUrl || council.feedbackFormUrl,
     achievement: storedInfo.achievement || council.achievement,
+    cardTheme: parseCardTheme(storedInfo.cardTheme || council.cardTheme),
     mainProjectTitle: storedProject.title || council.mainProject?.title,
     mainProjectProgress: storedProject.progress ?? council.mainProject?.progress ?? 0,
     mainProjectStatus: storedProject.status || council.mainProject?.status,
@@ -161,6 +183,77 @@ export default function CouncilInfoEditor({ council, info, onSave, canEdit }) {
               )}
             </p>
           )}
+        </Field>
+
+        <Field label="Public Card Visual Styling" editing={editing}>
+          {(() => {
+            const theme = editing ? form.cardTheme : display.cardTheme;
+            const gradient = `linear-gradient(145deg, ${theme.start}, ${theme.mid} 54%, ${theme.end})`;
+            const initials = (council.name || 'CC').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+            return (
+              <div className="space-y-3">
+                <div
+                  className="relative h-28 rounded-xl p-4 text-white overflow-hidden border border-border flex flex-col justify-between"
+                  style={{ background: gradient }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="w-8 h-8 rounded-lg bg-white text-slate-900 text-[10px] font-black grid place-items-center">{initials}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 border border-white/30">{theme.badge || 'CIP'}</span>
+                  </div>
+                  <div>
+                    <p className="text-base font-bold leading-tight">{council.name}</p>
+                    <p className="text-[10px] uppercase tracking-widest opacity-80">{theme.tagline || 'Council Hub'}</p>
+                  </div>
+                </div>
+                {editing && (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {CARD_PRESETS.map(p => (
+                        <button
+                          key={p.name}
+                          type="button"
+                          onClick={() => setForm(f => ({ ...f, cardTheme: { ...f.cardTheme, start: p.start, mid: p.mid, end: p.end } }))}
+                          className="flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-lg border border-border hover:bg-muted transition-colors"
+                        >
+                          <span className="w-3.5 h-3.5 rounded-full" style={{ background: `linear-gradient(135deg, ${p.start}, ${p.mid}, ${p.end})` }} />
+                          {p.name}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {['start', 'mid', 'end'].map(k => (
+                        <label key={k} className="flex items-center gap-2 text-xs border border-border rounded-lg px-2 py-1.5 bg-background">
+                          <input
+                            type="color"
+                            value={form.cardTheme[k]}
+                            onChange={e => setForm(f => ({ ...f, cardTheme: { ...f.cardTheme, [k]: e.target.value } }))}
+                            className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
+                          />
+                          <span className="capitalize text-muted-foreground">{k}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        value={form.cardTheme.badge || ''}
+                        maxLength={6}
+                        onChange={e => setForm(f => ({ ...f, cardTheme: { ...f.cardTheme, badge: e.target.value } }))}
+                        placeholder="Badge (e.g. CIP)"
+                        className="px-3 py-1.5 text-xs border border-border rounded-lg bg-background"
+                      />
+                      <input
+                        value={form.cardTheme.tagline || ''}
+                        maxLength={24}
+                        onChange={e => setForm(f => ({ ...f, cardTheme: { ...f.cardTheme, tagline: e.target.value } }))}
+                        placeholder="Tagline (e.g. Council Hub)"
+                        className="px-3 py-1.5 text-xs border border-border rounded-lg bg-background"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </Field>
 
         <Field label="Main Project" editing={editing}>

@@ -497,6 +497,10 @@ export async function getMonthlyActivity(token, month) {
   return await councilApi.getMonthlyActivityAPI(token, month);
 }
 
+export async function getYearlyActivity(token, year) {
+  return await councilApi.getYearlyActivityAPI(token, year);
+}
+
 export async function getDriveLink(scope, councilId) {
   return councilApi.getDriveLinkAPI(scope, councilId);
 }
