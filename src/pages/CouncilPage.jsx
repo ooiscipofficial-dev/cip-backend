@@ -101,10 +101,17 @@ export default function CouncilPage({ session }) {
         alert("Only this council's members or a manager can edit initiatives.");
         return;
       }
-      const isNew = !formData.id || !councilData.initiatives?.some(item => item.id === formData.id);
+      const previousInitiative = councilData.initiatives?.find(item => item.id === formData.id);
+      const isNew = !formData.id || !previousInitiative;
       const success = await saveInitiative(councilId, formData);
       if (success) {
         await trackActivity({ councilId, initiativeId: formData.id, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', actorRole: session?.role || session?.type || 'Manager', action: isNew ? `Created initiative: ${formData.title}` : `Updated initiative: ${formData.title}` });
+        if (formData.executionDate || previousInitiative?.executionDate) {
+          const calendarAction = formData.executionDate
+            ? `${previousInitiative?.executionDate ? 'Updated' : 'Added'} calendar item: ${formData.title}`
+            : `Removed calendar item: ${formData.title}`;
+          await trackActivity({ councilId, initiativeId: formData.id, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', actorRole: session?.role || session?.type || 'Manager', action: `Workspace change: ${calendarAction}` });
+        }
         await refresh();
         setShowForm(false);
         setEditingInitiative(null);
@@ -122,6 +129,11 @@ export default function CouncilPage({ session }) {
       const result = await deleteInitiative(councilId, initiativeId);
       
       if (result.success) {
+        const deletedInitiative = councilData.initiatives?.find(item => item.id === initiativeId);
+        await trackActivity({ councilId, initiativeId, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', actorRole: session?.role || session?.type || 'Manager', action: `Workspace change: Deleted initiative: ${deletedInitiative?.title || initiativeId}` });
+        if (deletedInitiative?.executionDate) {
+          await trackActivity({ councilId, initiativeId, actorName: session?.name || session?.username || 'Manager', actorUsername: session?.username || '', actorType: session?.type || 'manager', actorRole: session?.role || session?.type || 'Manager', action: `Workspace change: Removed calendar item: ${deletedInitiative.title || initiativeId}` });
+        }
         // 3. Clear the detail view if that initiative was open
         setSelectedInitiative(null);
         // 4. Trigger the UI refresh to show the updated list
@@ -289,6 +301,7 @@ export default function CouncilPage({ session }) {
       return;
     }
     await refresh();
+    await trackActivity({ councilId, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', actorRole: session?.role || session?.type || 'Member', action: 'Workspace change: Updated council information' });
   }
 
   async function handlePostBanner(banner) {
@@ -303,12 +316,12 @@ export default function CouncilPage({ session }) {
       actorUsername: session?.username || '',
       actorType: session?.type || 'member',
       actorRole: session?.role || session?.type || 'Member',
-      action: `${banner.id ? 'Updated' : 'Posted'} ${banner.isSiteWide ? 'site-wide ' : ''}banner: ${banner.title}`,
+      action: `Workspace change: ${banner.id ? 'Updated' : 'Posted'} ${banner.isSiteWide ? 'site-wide ' : ''}banner: ${banner.title}`,
     });
   }
   async function handleDeleteBanner(bannerId) {
     await deleteBanner(bannerId, session?.token);
-    await trackActivity({ councilId, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', actorRole: session?.role || session?.type || 'Member', action: 'Removed a council banner' });
+    await trackActivity({ councilId, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', actorRole: session?.role || session?.type || 'Member', action: 'Workspace change: Removed a council banner' });
   }
   async function handleSaveCollaborators(initiativeId, collaboratingCouncils) {
     if (!managerView) {

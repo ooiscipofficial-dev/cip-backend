@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getAllCouncilsData, getHocSections, saveHocSections } from '../lib/dataStore';
+import { getAllCouncilsData, getHocSections, saveHocSections, trackActivity } from '../lib/dataStore';
 import { COUNCILS_DATA, CURRENT_ACADEMIC_YEAR } from '../lib/mockData';
 import Navbar from '../components/layout/Navbar';
 import { Plus, Save, Trash2, Loader2, ChevronRight, Activity, LayoutGrid, ExternalLink } from 'lucide-react';
@@ -51,6 +51,7 @@ export default function HocDashboard({ session }) {
         .filter(section => section.title || section.content);
       const saved = await saveHocSections(cleanSections, session?.token);
       setSections(saved);
+      await trackActivity({ councilId: 'head-of-councils', actorName: session?.name || session?.username || 'HOC team', actorUsername: session?.username || '', actorType: session?.type || 'hoc', actorRole: session?.role || session?.type || 'hoc', action: 'Workspace change: Updated HOC planning sections' });
       setNotice('Your sections are saved.');
     } catch (error) {
       setNotice(error.message || 'Could not save your sections.');

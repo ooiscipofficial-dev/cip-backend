@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { MessageSquare, User, Trophy, Settings } from 'lucide-react';
 import { API_BASE } from '../../api/councilApi';
 import { toPadletEmbedUrl } from '../../lib/padlet';
+import { trackActivity } from '../../lib/dataStore';
 
 const TABS = [
   { id: 'internal', label: 'Internal Comms', icon: <MessageSquare size={12} />, desc: 'Council communication drafts — visible to all council members.' },
@@ -77,6 +78,7 @@ export default function PadletTabs({ council, canManagePadlets, onPadletsUpdated
       if (res.ok) {
         setUrls(normalizedUrls);
         setEditingUrls(false);
+        await trackActivity({ councilId: council.id, actorName: session?.name || session?.username || council.name, actorUsername: session?.username || '', actorType: session?.type || 'member', actorRole: session?.role || session?.type || 'Member', action: 'Workspace change: Updated council Padlet links' });
         if (onPadletsUpdated) {
           console.log("[Padlet Debug] Triggering parent refresh...");
           await onPadletsUpdated();

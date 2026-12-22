@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, FolderOpen, Loader2, Save } from 'lucide-react';
-import { getDriveLink, saveDriveLink } from '../../lib/dataStore';
+import { getDriveLink, saveDriveLink, trackActivity } from '../../lib/dataStore';
 import { toEmbeddedDriveFolderUrl } from '../../lib/googleDrive';
 
 export default function DriveSection({ councilId, councilName, session, isPresident }) {
@@ -23,6 +23,7 @@ export default function DriveSection({ councilId, councilName, session, isPresid
       const saved = await saveDriveLink({ scope: 'council', councilId, url: draft, token: session?.token });
       setUrl(saved);
       setDraft(saved);
+      await trackActivity({ councilId, actorName: session?.name || session?.username || councilName, actorUsername: session?.username || '', actorType: session?.type || 'member', actorRole: session?.role || session?.type || 'Member', action: 'Workspace change: Updated council Drive link' });
     } catch (error) {
       alert(error.message || 'Please paste a valid Google Drive folder link.');
     } finally { setSaving(false); }

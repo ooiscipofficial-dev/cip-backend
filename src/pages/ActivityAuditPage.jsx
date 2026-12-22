@@ -105,6 +105,14 @@ export default function ActivityAuditPage({ session }) {
     const members = councilRows.filter(row => row.position === position);
     return { position, people: members.length, activities: members.reduce((total, row) => total + row.activityCount, 0) };
   }), [positions, councilRows]);
+  const workspaceChanges = useMemo(() => items.filter(item => {
+    const action = String(item.action || '');
+    const isWorkspaceChange = action.startsWith('Workspace change:') || /banner/i.test(action);
+    if (!isWorkspaceChange) return false;
+    if (isHocView && councilFilter !== 'all' && item.councilId !== councilFilter) return false;
+    const position = item.resolvedPosition || item.actorRole || item.actorType || 'Position not recorded';
+    return !isHocView || positionFilter === 'all' || position === positionFilter;
+  }), [items, isHocView, councilFilter, positionFilter]);
 
   useEffect(() => {
     if (positionFilter !== 'all' && !positions.includes(positionFilter)) setPositionFilter('all');
@@ -181,6 +189,20 @@ export default function ActivityAuditPage({ session }) {
           <tbody>{visibleRows.map(row => <tr key={row.key} className="border-t border-border align-top"><td className="p-3 font-medium">{row.name}{row.username && <span className="block mt-0.5 font-normal text-muted-foreground">@{row.username}</span>}</td><td className="p-3">{row.position}</td><td className="p-3">{row.councilName}</td><td className="p-3">{row.logins.length}</td><td className="p-3 max-w-64 text-muted-foreground">{row.logins.length ? row.logins.slice(0, 6).map(date => new Date(date).toLocaleString()).join(', ') + (row.logins.length > 6 ? ` (+${row.logins.length - 6} more)` : '') : 'No sign-in recorded'}</td><td className="p-3 max-w-72">{[...new Set(row.initiatives)].join(', ') || '—'}</td><td className="p-3 whitespace-nowrap">{formatDuration(row.activeSeconds)}</td><td className="p-3">{row.activityCount}</td></tr>)}</tbody>
         </table> : <p className="py-16 text-center text-sm text-muted-foreground">No member activity recorded for this {scope === 'year' ? 'year' : 'month'}.</p>}
       </div>
+
+      <section className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-semibold">Workspace changes</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Calendar, Padlet, Drive, council information, banners, and planning-section updates.</p>
+        </div>
+        {workspaceChanges.length ? <div className="divide-y divide-border">
+          {workspaceChanges.map(item => <article key={item.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-center">
+            <div className="min-w-0"><p className="truncate text-xs font-medium">{item.councilName || item.councilId || 'Council not recorded'} · {item.actorRole || item.resolvedPosition || item.actorType || 'Position not recorded'}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{item.actorName || item.actorUsername || 'Unknown member'}</p></div>
+            <p className="text-sm">{String(item.action || '').replace(/^Workspace change:\s*/, '')}</p>
+            <time className="text-xs whitespace-nowrap text-muted-foreground">{item.createdAt ? new Date(item.createdAt.replace(' ', 'T') + (item.createdAt.includes('Z') ? '' : 'Z')).toLocaleString() : 'Time not recorded'}</time>
+          </article>)}
+        </div> : <p className="px-4 py-8 text-center text-sm text-muted-foreground">No workspace changes recorded for this {scope === 'year' ? 'year' : 'month'}.</p>}
+      </section>
     </main>
   </div>;
 }
